@@ -83,7 +83,8 @@ cat <<'EOF'
     "open in terminal" action. uninstall.sh puts your old default back.
   • FONT: switches your system font to JetBrainsMono Nerd Font (terminals, bar, menus).
     uninstall.sh puts your old font back.
-  • THIRD-PARTY CODE: downloads ghostty-cursor-fx by Avarce (MIT) from a GitHub mirror, pinned
+  • THIRD-PARTY CODE: downloads ghostty-cursor-fx by Avarce (MIT) from the Afterburn author's
+    GitHub mirror (SilverWulf212/ghostty-cursor-fx; the original went offline), pinned
     to one tested commit, and runs its installer. It writes ~/.local/bin/cursor-fx,
     ~/.config/ghostty/shaders/ and cursor-effects/, edits ~/.config/ghostty/config,
     and, if ~/.pi/agent exists, adds a pi extension and turns on showHardwareCursor.
@@ -168,17 +169,21 @@ if command -v cursor-fx >/dev/null; then
   ok "cursor-fx already installed"
 elif ! command -v ghostty >/dev/null; then
   skip "skipped cursor-fx (needs Ghostty)"
-elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT)?"; then
+elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT, from SilverWulf212's mirror)?"; then
   [[ -f $HOME/.config/ghostty/config ]] || omarchy refresh config ghostty/config >/dev/null
   rm -rf "$CFX_DIR"
   if git clone -q "$CFX_REPO" "$CFX_DIR" &&
      git -C "$CFX_DIR" -c advice.detachedHead=false checkout -q "$CFX_PIN"; then
-    CHANGED+=("cursor-fx installed (its own installer edits Ghostty config; old config in $AB_SAVEPOINTS/)")
-    (cd "$CFX_DIR" && ./install.sh >/dev/null)
-    ok "cursor-fx installed (old Ghostty config backed up in $AB_SAVEPOINTS/)"
+    if (cd "$CFX_DIR" && ./install.sh >/dev/null); then
+      CHANGED+=("cursor-fx installed (its own installer edits Ghostty config; old config in $AB_SAVEPOINTS/)")
+      ok "cursor-fx installed (old Ghostty config backed up in $AB_SAVEPOINTS/)"
+    else
+      CHANGED+=("cursor-fx's own installer failed partway (checkout kept in $CFX_DIR; old Ghostty config in $AB_SAVEPOINTS/)")
+      skip "cursor-fx's own installer failed; the rest of the install will continue. Re-run this script later to try again"
+    fi
   else
     rm -rf "$CFX_DIR"
-    skip "couldn't download the tested cursor-fx version; the rest of the install will continue"
+    skip "couldn't download the tested cursor-fx version; the rest of the install will continue. Re-run this script later to add it"
   fi
 else
   skip "skipped cursor-fx. Re-run this script any time to add it"
