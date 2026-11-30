@@ -135,6 +135,7 @@ echo "git $*" >> "$SB/calls.log"
 if [[ $1 == clone ]]; then
   [[ ${STUB_GIT_FAIL:-} != clone ]] || exit 128
   mkdir -p "${@: -1}"
+  printf '#!/bin/bash\n[[ ${STUB_CFX_FAIL:-} != 1 ]]\n' > "${@: -1}/install.sh"; chmod +x "${@: -1}/install.sh"
   exit 0
 fi
 [[ ${STUB_GIT_FAIL:-} != checkout ]] || exit 128
@@ -144,7 +145,7 @@ fi
     def assert_other_extras_finish(self, failure):
         r = self.sb.install(STUB_GIT_FAIL=failure)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("couldn't download the tested cursor-fx version; the rest of the install will continue", r.stdout)
+        self.assertIn("couldn't download the tested cursor-fx version; the rest of the install will continue. Re-run this script later to add it", r.stdout)
         self.assertTrue(any(c.startswith("omarchy hook install theme-set ") for c in self.sb.call_log()),
                         self.sb.call_log())
         self.assertIn("omarchy theme set afterburn", self.sb.call_log())
@@ -156,6 +157,14 @@ fi
 
     def test_a_missing_pinned_commit_does_not_stop_the_rest_of_the_installer(self):
         self.assert_other_extras_finish("checkout")
+
+    def test_a_failing_cursor_fx_installer_does_not_stop_the_rest(self):
+        r = self.sb.install(STUB_CFX_FAIL="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("cursor-fx's own installer failed; the rest of the install will continue. Retry it with: (cd ", r.stdout)
+        self.assertIn("omarchy theme set afterburn", self.sb.call_log())
+        self.assertTrue((self.sb.home / ".local/share/afterburn/ghostty-cursor-fx").exists(), "checkout kept for uninstall")
+        self.assertNotIn("✓ cursor-fx installed", r.stdout)
 
 
 if __name__ == "__main__":

@@ -248,7 +248,7 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 [[ $CFX_NOTE == removed ]] && rm -rf "$CFX_DIR"
 rmdir "$HOME/.local/share/afterburn" 2>/dev/null || true
 # Remove the directories the installer created, but only if they are now empty.
-rmdir "$BIN" "$CONF_HOME/systemd/user" "$CONF_HOME/systemd" "$APPS_DIR" "$DATA_HOME" 2>/dev/null || true
+rmdir "$CONF_HOME/systemd/user" "$CONF_HOME/systemd" "$APPS_DIR" 2>/dev/null || true   # never ~/.local/bin or ~/.local/share: other tools expect them
 
 # Boot/login screen: only if the installer set it. omarchy-plymouth-reset needs sudo, so ask (default Yes,
 # it is the undo of something you chose); with no answer (no terminal), print the exact command.
