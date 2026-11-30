@@ -50,6 +50,8 @@ class UninstallCursorFx(unittest.TestCase):
     def assert_removed(self, r):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse((self.sb.home / ".local/bin/cursor-fx").exists(), "an upgraded binary goes too")
+        self.assertTrue((self.sb.home / ".local/bin").is_dir(), "~/.local/bin stays, even when empty")
+        self.assertTrue((self.sb.home / ".local/share").is_dir(), "~/.local/share stays, even when empty")
         self.assertFalse((self.ghostty / "shaders").exists())
         self.assertFalse((self.ghostty / "cursor-effects").exists())
         self.assertEqual((self.ghostty / "config").read_text(), "font-size = 12\ntheme = dark\n")

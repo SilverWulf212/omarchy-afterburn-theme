@@ -2,6 +2,7 @@
 built theme folder. Everything runs against the checkout with a throwaway HOME and stub commands."""
 import pathlib
 import re
+import shutil
 import subprocess
 import unittest
 
@@ -174,6 +175,7 @@ class BuiltEdition(unittest.TestCase):
         for name in ("unlock.png", "preview.png", "preview-unlock.png", "edition.conf"):
             self.assertTrue((BUILT / name).is_file(), name)
 
+    @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick 7 (magick)")
     def test_wallpapers_are_bright_and_have_heat_variants(self):
         stills = sorted(p.name for p in (BUILT / "backgrounds").glob("*.jpg"))
         self.assertEqual(stills, ["1-horizon.jpg", "2-prompt.jpg", "3-circuit.jpg", "4-nozzle.jpg", "5-flow.jpg",
