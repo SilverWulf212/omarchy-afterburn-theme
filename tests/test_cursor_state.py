@@ -117,6 +117,23 @@ class CursorBookkeeping(unittest.TestCase):
         self.ab("cursor-sync")
         self.assertEqual(self.ghostty.read_text(), "font-size = 9\n" + STILL + "\n")
 
+    def test_a_laptop_mode_change_resyncs_the_animation(self):  # Codex review: saver flag unchanged
+        self.profile("balanced")
+        self.ab("cursor-sync")
+        self.assertEqual(self.still(), 1)
+        self.ab("laptop", "off")          # saver was already off: the still line must still go
+        self.assertEqual(self.still(), 0)
+        self.ab("laptop", "auto")         # and come back
+        self.assertEqual(self.still(), 1)
+
+    def test_the_still_line_keeps_the_config_mode(self):  # written to a temp file and moved over
+        import os, stat
+        self.ghostty.chmod(0o600)
+        self.profile("balanced")
+        self.ab("cursor-sync")
+        self.assertEqual((self.still(), stat.S_IMODE(os.stat(self.ghostty).st_mode)), (1, 0o600))
+        self.assertEqual([p.name for p in self.ghostty.parent.iterdir() if ".afterburn." in p.name], [])
+
     def test_saver_keeps_a_symlinked_config_a_symlink(self):
         real = self.sb.home / "dotfiles-ghostty"
         real.write_text("font-size = 9\n")

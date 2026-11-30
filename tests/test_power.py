@@ -46,6 +46,18 @@ class ProfileTests(PowerBase):
         calls = [c for c in sb.call_log() if c.startswith("afterburn ")]
         self.assertEqual(calls, ["afterburn cursor-sync"])   # once: the second tick sees no change
 
+    def test_watcher_start_resyncs_the_cursor_once(self):  # upgrade from 2.0.7 with saver already on
+        sb = self.laptop("power-saver", 0)
+        sb.write_state_text(sb.state_dir / "saver", "on\n")
+        r = sb.watch_func('power_start')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([c for c in sb.call_log() if c.startswith("afterburn ")], ["afterburn cursor-sync"])
+
+    def test_power_events_polls_without_any_monitor(self):  # no gdbus, upower --monitor never says a thing
+        sb = self.laptop("balanced", 0)
+        r = sb.watch_func('AB_POWER_POLL=0.2; read -r -t 5 line < <(power_events) && echo "got:$line"')
+        self.assertIn("got:tick", r.stdout, r.stdout + r.stderr)
+
     def test_desktop_in_power_saver_is_still_not_a_laptop(self):
         sb = self.make()
         sb.supply("hidpp_battery_0", "Battery", scope="Device", status="Discharging", capacity=15)

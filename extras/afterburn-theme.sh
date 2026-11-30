@@ -46,12 +46,13 @@ ab_cursor_now() {
 # redraw every frame, ~22 W on a 120 Hz laptop panel whatever the shader. Without animation a shader draws only when
 # the terminal changes (typing, output), so effects play choppier but cost next to nothing. Two lines, last in the
 # file so the setting wins: a marker comment and the setting (Ghostty has no end-of-line comments: a "# ..." after
-# the value makes the whole line invalid). Written in place, so a symlinked config stays a symlink.
+# the value makes the whole line invalid). Written to a temp file beside the real file and moved over it, so an
+# interrupted write never leaves a half config, and a symlinked config stays a symlink.
 AB_STILL_MARK='# afterburn battery saver: shaders draw only when the terminal changes (removed when you plug in)'
 AB_STILL_LINE='custom-shader-animation = false'
 # ab_ghostty_still on|off: add or remove those lines, and reload Ghostty when the file changed.
 ab_ghostty_still() {
-  local c rest
+  local c rest t tmp
   c=$(ab_ghostty_config)
   [[ -f $c ]] || return 0
   # Everything but ours: the marker, the setting right after it, and the one-line form an earlier version wrote.
@@ -65,7 +66,11 @@ ab_ghostty_still() {
     rest+="$AB_STILL_MARK"$'\n'"$AB_STILL_LINE"
   fi
   [[ $rest == "$(cat "$c")" ]] && return 0
-  printf '%s\n' "$rest" > "$c" || return 0
+  t=$(realpath -e -- "$c") || return 0
+  tmp=$(mktemp "$t.afterburn.XXXXXX") || return 0
+  if ! { printf '%s\n' "$rest" > "$tmp" && chmod --reference="$t" -- "$tmp" && mv -f -- "$tmp" "$t"; }; then
+    rm -f -- "$tmp"; return 0
+  fi
   pkill -USR2 -x ghostty >/dev/null 2>&1 || true
 }
 

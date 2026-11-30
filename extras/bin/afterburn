@@ -176,7 +176,7 @@ effective_quiet() { flag_on quiet || flag_on saver; }
 # start them together, and two at once could each save the other's state as yours. Taken before the theme name is
 # read, so a command that waited sees the theme as it is now. Reading commands never wait.
 case ${1:-status} in
-  apply|set|unset|level|quiet|saver|laptop)
+  apply|set|unset|level|quiet|saver|laptop|cursor-sync)
     if command -v flock >/dev/null; then
       mkdir -p "$STATE" && exec 8>"$STATE/afterburn.lck"
       flock -w "${AFTERBURN_LOCK_WAIT:-60}" 8 || die "another afterburn command is still running; nothing changed, try again"
@@ -556,6 +556,9 @@ cmd_laptop() {
       # Put saver in line with the power source now, not at the watcher's next change.
       if ab_has_battery && ab_saver_wanted; then cmd_mode saver on; else cmd_mode saver off; fi ;;
   esac
+  # The animation follows LAPTOP_MODE too, and cmd_mode does nothing when the saver flag is unchanged.
+  load_conf
+  if is_afterburn; then cfx_sync; fi
 }
 
 # Palette: Afterburn's named colours first, then every "name = #hex" line from the active theme's colors.toml.

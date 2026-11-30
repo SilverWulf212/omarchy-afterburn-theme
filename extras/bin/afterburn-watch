@@ -171,16 +171,27 @@ power_tick() {  # reads and sets $saver, the last value we applied, $profile and
   fi
 }
 
-# One line per power source or power profile change (picked in Omarchy's menu, or by Omarchy on plug/unplug).
+# One line per power source or power profile change (picked in Omarchy's menu, or by Omarchy on plug/unplug),
+# and a "tick" every AB_POWER_POLL seconds: gdbus may be missing or the daemon gone while upower --monitor lives on.
 power_events() {
+  while sleep "${AB_POWER_POLL:-30}"; do echo tick || exit 0; done &
   command -v gdbus >/dev/null &&
     gdbus monitor --system --dest net.hadess.PowerProfiles --object-path /net/hadess/PowerProfiles 2>/dev/null &
   command -v upower >/dev/null && upower --monitor 2>/dev/null
   wait
 }
 
+# Once per watcher start: put the cursor in line with the saver and profile as they are now. power_tick only acts on
+# a change, and an install upgraded with the saver already on (2.0.7 kept cursor-fx subtle on) would never see one.
+power_start() {
+  load_conf
+  is_afterburn || return 0
+  hypr_pick; afterburn cursor-sync >/dev/null || true
+}
+
 watch_power() {
   local saver="" battery="" profile=unset
+  power_start
   while :; do
     power_tick
     # process substitution keeps the loop in this shell, so $saver persists
