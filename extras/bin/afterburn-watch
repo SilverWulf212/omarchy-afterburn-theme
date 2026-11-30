@@ -137,11 +137,11 @@ watch_fullscreen() {
   done
 }
 
-# --- power: battery means saver mode -----------------------------------------
+# --- power: the power-saver profile (or, without a profile daemon, battery) means saver mode ---
 # Only a system battery makes this a laptop (see afterburn-power.sh). A wireless mouse reporting
 # "discharging" on a desktop must not turn the saver on.
 # $battery (yes|no) is asked once per watcher run: a machine does not gain or lose its own battery while up.
-power_tick() {  # reads and sets $saver, the last value we applied, and $battery (both set by watch_power)
+power_tick() {  # reads and sets $saver, the last value we applied, $profile and $battery (set by watch_power)
   load_conf
   is_afterburn || return 0
   # Not auto: the saver is set by hand. Forget what we applied, so the next auto tick puts it back in line.
@@ -160,20 +160,43 @@ power_tick() {  # reads and sets $saver, the last value we applied, and $battery
     fi
     return 0
   fi
-  local want=on
-  ab_on_ac && want=off
-  if [[ $want != "${saver:-}" ]]; then hypr_pick; afterburn saver "$want" && saver=$want; fi
+  local want=off p
+  ab_saver_wanted && want=on
+  p=$(ab_power_profile)
+  if [[ $want != "${saver:-}" ]]; then
+    hypr_pick; afterburn saver "$want" && saver=$want && profile=$p
+  elif [[ $p != "${profile-unset}" ]]; then
+    # balanced <-> performance: the saver stays off, only the cursor animation changes
+    afterburn cursor-sync >/dev/null && profile=$p
+  fi
+}
+
+# One line per power source or power profile change (picked in Omarchy's menu, or by Omarchy on plug/unplug),
+# and a "tick" every AB_POWER_POLL seconds: gdbus may be missing or the daemon gone while upower --monitor lives on.
+power_events() {
+  while sleep "${AB_POWER_POLL:-30}"; do echo tick || exit 0; done &
+  command -v gdbus >/dev/null &&
+    gdbus monitor --system --dest net.hadess.PowerProfiles --object-path /net/hadess/PowerProfiles 2>/dev/null &
+  command -v upower >/dev/null && upower --monitor 2>/dev/null
+  wait
+}
+
+# Once per watcher start: put the cursor in line with the saver and profile as they are now. power_tick only acts on
+# a change, and an install upgraded with the saver already on (2.0.7 kept cursor-fx subtle on) would never see one.
+power_start() {
+  load_conf
+  is_afterburn || return 0
+  hypr_pick; afterburn cursor-sync >/dev/null || true
 }
 
 watch_power() {
-  local saver="" battery=""
+  local saver="" battery="" profile=unset
+  power_start
   while :; do
     power_tick
-    if command -v upower >/dev/null; then
-      # process substitution keeps the loop in this shell, so $saver persists
-      while read -r _; do power_tick; done < <(upower --monitor 2>/dev/null)
-    fi
-    sleep 30   # upower exited, or there is no upower: poll
+    # process substitution keeps the loop in this shell, so $saver persists
+    while read -r _; do power_tick; done < <(power_events)
+    sleep 30   # the monitors exited, or there are none: poll
   done
 }
 
