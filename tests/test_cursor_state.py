@@ -129,6 +129,20 @@ class CursorBookkeeping(unittest.TestCase):
         self.assertTrue(self.ghostty.is_symlink())
         self.assertEqual(real.read_text(), "font-size = 9\n")
 
+    def test_a_failed_write_never_truncates_the_config(self):  # PR #9 review
+        import shutil
+        text = "font-size = 9\nconfig-file = cursor-effects/lightning.conf\n"
+        self.ghostty.write_text(text)
+        mv = self.sb.bin / "mv"
+        real_mv = shutil.which("mv", path="/usr/bin:/bin")
+        mv.unlink(missing_ok=True)
+        mv.write_text(f'#!/bin/bash\n[[ $* == *ghostty* ]] && exit 1\nexec {real_mv} "$@"\n')
+        mv.chmod(0o755)
+        self.profile("balanced")
+        self.ab("cursor-sync")
+        self.assertEqual(self.ghostty.read_text(), text)
+        self.assertEqual([p.name for p in self.ghostty.parent.glob("config.afterburn.*")], [])
+
     def test_leaving_afterburn_drops_the_still_line(self):
         self.hook("afterburn")
         self.profile("balanced")

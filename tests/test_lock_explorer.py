@@ -2,7 +2,7 @@
 explorer's IPC, and never an edit to the explorer's own files."""
 import unittest
 
-from support import Sandbox
+from support import UNINSTALL, Sandbox
 
 EXPLORER = "io.github.sirjul1337.lock-explorer"
 
@@ -205,6 +205,30 @@ class LockExplorerTests(unittest.TestCase):
         self.assertTrue((self.designs(sb) / "Afterburn.qml").exists())
         self.assertTrue((sb.state_dir / "lock-explorer-prev").exists())
         self.assertEqual(self.design(sb), "my-afterburn")
+
+
+    def test_uninstall_keeps_everything_when_the_plugin_list_cannot_be_read(self):  # PR #9 review
+        sb = self.sandbox()
+        sb.lock("install")
+        r = sb.lock("uninstall", STUB_LIST_FAIL="1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertTrue((self.designs(sb) / "Afterburn.qml").is_file(), "never delete what may be on screen")
+        self.assertEqual(sb.marker.read_text(), "mode=explorer\n")
+        self.assertEqual(self.design(sb), "my-afterburn")
+
+    def test_a_failed_lock_uninstall_keeps_its_records_for_the_retry(self):  # PR #9 review
+        sb = self.sandbox()
+        sb.lock("install")
+        (sb.root / "ipc-down").touch()
+        r = sb.run(["/bin/bash", str(UNINSTALL)])
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("lock screen not restored", r.stdout)
+        self.assertEqual(sb.marker.read_text(), "mode=explorer\n")
+        self.assertEqual((sb.state_dir / "lock-explorer-prev").read_text(), "editorial\n")
+        (sb.root / "ipc-down").unlink()
+        r = sb.lock("uninstall")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.design(sb), "editorial")
 
 
 if __name__ == "__main__":

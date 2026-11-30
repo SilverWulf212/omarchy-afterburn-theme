@@ -65,7 +65,14 @@ ab_ghostty_still() {
     rest+="$AB_STILL_MARK"$'\n'"$AB_STILL_LINE"
   fi
   [[ $rest == "$(cat "$c")" ]] && return 0
-  printf '%s\n' "$rest" > "$c" || return 0
+  # Write beside the real file (through a symlinked config) and move it over, so a full disk or an
+  # interrupted write never leaves Ghostty with a truncated config.
+  local real tmp
+  real=$(readlink -f -- "$c") || return 0
+  tmp=$(mktemp "$real.afterburn.XXXXXX") || return 0
+  if ! { printf '%s\n' "$rest" > "$tmp" && chmod --reference="$real" "$tmp" && mv -f -- "$tmp" "$real"; }; then
+    rm -f -- "$tmp"; return 0
+  fi
   pkill -USR2 -x ghostty >/dev/null 2>&1 || true
 }
 

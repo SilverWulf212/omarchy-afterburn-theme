@@ -343,8 +343,10 @@ install_explorer() {
 }
 
 uninstall_explorer() {
-  local cur prev
-  if explorer_enabled; then
+  local cur prev list
+  # A plugin list that cannot be read is "unknown", not "disabled": the explorer may still be showing our design.
+  list=$(omarchy-plugin-list 2>/dev/null) || die "could not read Omarchy's plugin list; nothing removed. Try again in your session"
+  if [[ $(awk -v id="$EXPLORER_ID" '$1 == id { print $2; exit }' <<<"$list") == enabled ]]; then
     # Never delete the design while the explorer may still be showing it and we cannot tell.
     cur=$(explorer_design) || die "Lock Screen Explorer did not answer; nothing removed. Try again in your session"
     prev=$(cat "$PREV_DESIGN" 2>/dev/null) || prev=""
