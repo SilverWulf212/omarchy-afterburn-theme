@@ -148,6 +148,26 @@ class DiagnosticTests(PowerBase):
             self.assertIn(needle, out)
         self.assertNotIn("counted as laptop battery", out)
 
+    def test_doctor_flags_copies_the_installer_must_refresh(self):  # zcode review H4
+        import shutil
+        sb = self.make()
+        theme = sb.home / ".config/omarchy/themes/afterburn/extras"
+        hook = sb.home / ".config/omarchy/hooks/theme-set.d/50-afterburn-extras"
+        unit = sb.home / ".config/systemd/user/afterburn-watch.service"
+        out = sb.afterburn("doctor").stdout
+        self.assertIn("hook copy:  not installed", out)
+        hook.parent.mkdir(parents=True, exist_ok=True)
+        unit.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(theme / "afterburn-theme-set-hook", hook)
+        shutil.copy(theme / "afterburn-watch.service", unit)
+        out = sb.afterburn("doctor").stdout
+        self.assertIn("hook copy:  current", out)
+        self.assertIn("unit copy:  current", out)
+        hook.write_text("#!/bin/bash\n# an older release\n")
+        out = sb.afterburn("doctor").stdout
+        self.assertIn("hook copy:  OUTDATED: re-run", out)
+        self.assertIn("unit copy:  current", out)
+
     def test_doctor_is_read_only(self):
         sb = self.make()
         sb.supply("BAT0", "Battery", scope="System", status="Discharging", capacity=50)

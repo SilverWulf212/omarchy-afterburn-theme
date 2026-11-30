@@ -181,7 +181,9 @@ if [[ -f $STATE_DIR/lock-embers ]]; then
   if [[ -f $HERE/lock/lock-embers.sh ]] && bash "$HERE/lock/lock-embers.sh" uninstall; then
     echo "  ✓ lock screen restored"
   else
-    echo "  · lock screen not restored; run: bash $HERE/lock/lock-embers.sh uninstall"
+    # Keep its records (mode, parked state, the design to give back) so the retry can still finish the job.
+    RC=1; KEEP+=(lock-embers lock-parked lock-explorer-prev)
+    echo "  ✗ lock screen not restored; run: bash $HERE/lock/lock-embers.sh uninstall"
   fi
 fi
 

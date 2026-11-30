@@ -1,6 +1,21 @@
 # Changelog
 
-Dates are 2026. The theme installs from `main`, so the 2.0.6 section below is the current release.
+Dates are 2026. The theme installs from `main`, so the 2.0.7 section below is the current release.
+
+## 2.0.7 — 2026-11-30
+
+Thanks to Brams-s for the zsh and Lock Screen Explorer work (#9).
+
+### Added
+- **Fail flash in zsh.** `extras/afterburn-fail.zsh` is the zsh version of the bash flash, with the same effects and skips. The installer adds one guarded line to `~/.zshrc` only if you have one; uninstall removes it (a symlinked rc file stays a link).
+- **Lock embers with Lock Screen Explorer.** When the explorer is your lock screen, Afterburn adds an `Afterburn` design (ember layer, clock, password field) to `~/.config/omarchy/lock-designs/`, selects it and remembers your previous design. Leaving Afterburn gives your design back; uninstall restores it. The explorer's own files are never touched.
+- **`afterburn doctor` says when the hook or watcher copy is out of date** after an `omarchy theme update`, and to re-run the installer.
+
+### Fixed
+- **A failed lock-screen uninstall keeps what a retry needs** (the mode, parked state and the design to give back) and exits with an error instead of reporting success.
+- **Uninstall never removes the explorer design when Omarchy's plugin list cannot be read**, since it might still be on screen.
+- **Re-running the installer while cursor-fx cannot be downloaded keeps the existing checkout**, so uninstall can still tell Afterburn installed it. A successful run replaces it, which also retires the dead download address in older checkouts.
+- Maximizing a window no longer counts as fullscreen for quiet mode.
 
 ## 2.0.6 — 2026-11-29
 

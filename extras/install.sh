@@ -174,9 +174,12 @@ elif ! command -v ghostty >/dev/null; then
   skip "skipped cursor-fx (needs Ghostty)"
 elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT, from SilverWulf212's mirror)?"; then
   [[ -f $HOME/.config/ghostty/config ]] || omarchy refresh config ghostty/config >/dev/null
-  rm -rf "$CFX_DIR"
-  if git clone -q "$CFX_REPO" "$CFX_DIR" &&
-     git -C "$CFX_DIR" -c advice.detachedHead=false checkout -q "$CFX_PIN"; then
+  # Download beside the old checkout and swap only on success: a failed download keeps it (uninstall
+  # needs it to know Afterburn installed cursor-fx), and an old checkout's dead origin URL goes with it.
+  cfx_new="$CFX_DIR.new"; rm -rf "$cfx_new"; mkdir -p "$(dirname "$CFX_DIR")"
+  if git clone -q "$CFX_REPO" "$cfx_new" &&
+     git -C "$cfx_new" -c advice.detachedHead=false checkout -q "$CFX_PIN" &&
+     rm -rf "$CFX_DIR" && mv "$cfx_new" "$CFX_DIR"; then
     if (cd "$CFX_DIR" && ./install.sh >/dev/null); then
       CHANGED+=("cursor-fx installed (its own installer edits Ghostty config; old config in $AB_SAVEPOINTS/)")
       ok "cursor-fx installed (old Ghostty config backed up in $AB_SAVEPOINTS/)"
@@ -185,7 +188,7 @@ elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT, from Silve
       skip "cursor-fx's own installer failed; the rest of the install will continue. Retry it with: (cd $CFX_DIR && ./install.sh)"
     fi
   else
-    rm -rf "$CFX_DIR"
+    rm -rf "$cfx_new"
     skip "couldn't download the tested cursor-fx version; the rest of the install will continue. Re-run this script later to add it"
   fi
 else
