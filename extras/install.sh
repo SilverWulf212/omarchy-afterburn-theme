@@ -44,16 +44,19 @@ BASHRC="$HOME/.bashrc"
 
 # Append one guarded line ($1) to ~/.bashrc unless it is there already. $2 names the marker that tells
 # uninstall.sh a newline was added before it (the file did not end in one), so it can drop that again.
+# $3 is the rc file (default ~/.bashrc; the zsh line passes ~/.zshrc, which it only touches when it exists).
 add_bashrc_line() {
-  grep -qxF "$1" "$BASHRC" 2>/dev/null && return 0
+  local rc=${3:-$BASHRC}
+  grep -qxF "$1" "$rc" 2>/dev/null && return 0
   mkdir -p "$STATE_DIR"
-  [[ -e $BASHRC ]] || : > "$STATE_DIR/bashrc-created"   # no .bashrc yet: uninstall.sh removes ours again if it ends up empty
-  if [[ -s $BASHRC && -n $(tail -c1 "$BASHRC") ]]; then
-    echo >> "$BASHRC"
+  [[ -e $rc ]] || : > "$STATE_DIR/bashrc-created"   # no .bashrc yet: uninstall.sh removes ours again if it ends up empty
+  if [[ -s $rc && -n $(tail -c1 "$rc") ]]; then
+    echo >> "$rc"
     : > "$STATE_DIR/$2"
   fi
-  echo "$1" >> "$BASHRC"
+  echo "$1" >> "$rc"
 }
+ZSHRC="${ZDOTDIR:-$HOME}/.zshrc"
 
 # Each step records here just before it changes something, so a failure can say what was touched.
 CHANGED=()
@@ -171,9 +174,12 @@ elif ! command -v ghostty >/dev/null; then
   skip "skipped cursor-fx (needs Ghostty)"
 elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT, from SilverWulf212's mirror)?"; then
   [[ -f $HOME/.config/ghostty/config ]] || omarchy refresh config ghostty/config >/dev/null
-  rm -rf "$CFX_DIR"
-  if git clone -q "$CFX_REPO" "$CFX_DIR" &&
-     git -C "$CFX_DIR" -c advice.detachedHead=false checkout -q "$CFX_PIN"; then
+  # Download beside the old checkout and swap only on success: a failed download keeps it (uninstall
+  # needs it to know Afterburn installed cursor-fx), and an old checkout's dead origin URL goes with it.
+  cfx_new="$CFX_DIR.new"; rm -rf "$cfx_new"; mkdir -p "$(dirname "$CFX_DIR")"
+  if git clone -q "$CFX_REPO" "$cfx_new" &&
+     git -C "$cfx_new" -c advice.detachedHead=false checkout -q "$CFX_PIN" &&
+     rm -rf "$CFX_DIR" && mv "$cfx_new" "$CFX_DIR"; then
     if (cd "$CFX_DIR" && ./install.sh >/dev/null); then
       CHANGED+=("cursor-fx installed (its own installer edits Ghostty config; old config in $AB_SAVEPOINTS/)")
       ok "cursor-fx installed (old Ghostty config backed up in $AB_SAVEPOINTS/)"
@@ -182,7 +188,7 @@ elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT, from Silve
       skip "cursor-fx's own installer failed; the rest of the install will continue. Retry it with: (cd $CFX_DIR && ./install.sh)"
     fi
   else
-    rm -rf "$CFX_DIR"
+    rm -rf "$cfx_new"
     skip "couldn't download the tested cursor-fx version; the rest of the install will continue. Re-run this script later to add it"
   fi
 else
@@ -292,6 +298,13 @@ elif ask "Add the subtle pack? (slow-turning border, dimmed background windows, 
   grep -qxF "$AB_BASHRC_LINE" "$BASHRC" 2>/dev/null || CHANGED+=("~/.bashrc: fail-effect line appended")
   add_bashrc_line "$AB_BASHRC_LINE" bashrc-newline
   ok "~/.bashrc: one guarded line sources the fail effect"
+  # zsh users get the zsh twin. Only into a ~/.zshrc that exists: a missing one would make zsh skip its
+  # first-run setup, and an absent file means zsh is not what you use.
+  if [[ -f $ZSHRC ]]; then
+    grep -qxF "$AB_ZSHRC_LINE" "$ZSHRC" 2>/dev/null || CHANGED+=("~/.zshrc: fail-effect line appended")
+    add_bashrc_line "$AB_ZSHRC_LINE" zshrc-newline "$ZSHRC"
+    ok "~/.zshrc: one guarded line sources the fail effect"
+  fi
 
   # User service: the watcher handles fullscreen quiet, battery saver and the heat level.
   CHANGED+=("afterburn-watch user service enabled")
@@ -317,11 +330,18 @@ LOCK="$HERE/lock/lock-embers.sh"
 echo
 if [[ ! -f $LOCK ]]; then
   skip "lock screen: $LOCK not found, skipped"
-elif ask "Animate the lock screen with embers? (clones Omarchy's lock plugin; it stops getting Omarchy's lock-screen updates until you uninstall)"; then
+elif [[ $(bash "$LOCK" target 2>/dev/null) == explorer ]]; then
+  LOCK_Q="Add an Afterburn lock design with embers to Lock Screen Explorer? (a design file in ~/.config/omarchy/lock-designs; the explorer itself is not changed)"
+  LOCK_CHANGE="Afterburn design in ~/.config/omarchy/lock-designs (uninstall.sh removes it)"
+else
+  LOCK_Q="Animate the lock screen with embers? (clones Omarchy's lock plugin; it stops getting Omarchy's lock-screen updates until you uninstall)"
+  LOCK_CHANGE="lock screen clone in ~/.config/omarchy/plugins (afterburn.lock; uninstall.sh removes it)"
+fi
+if [[ -n ${LOCK_Q:-} ]] && ask "$LOCK_Q"; then
   # lock-embers.sh picks the clone id (afterburn.lock; an older install keeps its <user>.lock) and writes
   # the marker $STATE_DIR/lock-embers with it as soon as the clone exists. If a step fails after the
   # built-in lock was switched off, it puts the built-in lock back before it exits.
-  CHANGED+=("lock screen clone in ~/.config/omarchy/plugins (afterburn.lock; uninstall.sh removes it)")
+  CHANGED+=("$LOCK_CHANGE")
   rc=0
   bash "$LOCK" install || rc=$?
   if (( rc == 0 )); then
@@ -331,7 +351,7 @@ elif ask "Animate the lock screen with embers? (clones Omarchy's lock plugin; it
   else
     skip "lock screen: the install did not finish (see the messages above)"
   fi
-else
+elif [[ -n ${LOCK_Q:-} ]]; then
   skip "kept the stock lock screen"
 fi
 

@@ -423,6 +423,15 @@ doctor_lock() {
     echo "lock:       embers not installed (Omarchy's own lock screen)"
     return 0
   fi
+  if grep -qx 'mode=explorer' "$STATE/lock-embers"; then
+    local designs="$HOME/.config/omarchy/lock-designs" cur
+    cur=$(omarchy-shell lock design 2>/dev/null) || cur=""
+    echo "lock:       Lock Screen Explorer, design ${cur:-unknown} (Afterburn's is my-afterburn)$([[ -f $STATE/lock-parked ]] && echo "  (parked: it comes back when you switch to Afterburn)")"
+    newest=$(find "$designs/afterburn" -mindepth 1 -maxdepth 1 -type d -name 'embers.*' 2>/dev/null | sort | tail -n1)
+    echo "  design:   $([[ -f $designs/Afterburn.qml ]] && echo "$designs/Afterburn.qml" || echo "MISSING: re-run extras/install.sh")"
+    echo "  embers:   $([[ -n $newest ]] && basename "$newest" || echo "none")"
+    return 0
+  fi
   id=$(sed -n 's/^clone_id=//p' "$STATE/lock-embers" | head -n1)
   id=${id:-${USER:-$(id -un)}.lock}
   dir="$HOME/.config/omarchy/plugins/$id"
@@ -441,6 +450,12 @@ doctor_lock() {
 
 # Read-only checkup: everything that can switch the effects off, on one screen. Writes nothing
 # (it reads the conf directly instead of load_conf, which would create a missing one).
+# A copy install.sh made: "current", or OUTDATED when the theme was updated without re-running the installer.
+doctor_copy() {
+  [[ -f $2 ]] || { echo "not installed"; return; }
+  cmp -s "$1" "$2" && echo "current" || echo "OUTDATED: re-run $THEME_DIR/extras/install.sh"
+}
+
 cmd_doctor() {
   LAPTOP_MODE=$(sed -n 's/^LAPTOP_MODE=\([a-z]*\).*/\1/p' "$CONF" 2>/dev/null | tail -n1); LAPTOP_MODE=${LAPTOP_MODE:-auto}
   local d kind note n
@@ -466,6 +481,8 @@ cmd_doctor() {
   echo "watcher:    $(systemctl --user is-active afterburn-watch.service 2>/dev/null || true) (afterburn-watch.service)"
   echo "cursor-fx:  $(command -v cursor-fx >/dev/null 2>&1 && echo installed || echo "NOT installed: no cursor effects")"
   echo "ghostty:    $(command -v ghostty >/dev/null 2>&1 && echo installed || echo "NOT installed")"
+  echo "hook copy:  $(doctor_copy "$THEME_DIR/extras/afterburn-theme-set-hook" "$HOME/.config/omarchy/hooks/theme-set.d/50-afterburn-extras")"
+  echo "unit copy:  $(doctor_copy "$THEME_DIR/extras/afterburn-watch.service" "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/afterburn-watch.service")"
   doctor_lock
   n=$(hyprctl configerrors 2>/dev/null | grep -Evc '^[[:space:]]*$|^no errors' || true)
   echo "hyprland config errors: ${n:-0}$([[ ${n:-0} -gt 0 ]] && echo "  (see: hyprctl configerrors)")"

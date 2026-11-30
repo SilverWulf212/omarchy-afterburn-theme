@@ -158,6 +158,15 @@ fi
     def test_a_missing_pinned_commit_does_not_stop_the_rest_of_the_installer(self):
         self.assert_other_extras_finish("checkout")
 
+    def test_a_failed_download_keeps_an_earlier_checkout(self):  # zcode review H6
+        old = self.sb.home / ".local/share/afterburn/ghostty-cursor-fx"
+        old.mkdir(parents=True)
+        (old / "install.sh").write_text("#!/bin/bash\n")
+        r = self.sb.install(STUB_GIT_FAIL="clone")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((old / "install.sh").is_file(), "the checkout uninstall relies on is kept")
+        self.assertFalse(old.with_name("ghostty-cursor-fx.new").exists())
+
     def test_a_failing_cursor_fx_installer_does_not_stop_the_rest(self):
         r = self.sb.install(STUB_CFX_FAIL="1")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
