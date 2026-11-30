@@ -11,6 +11,11 @@ The power-profile saver from Brams-s (#9).
 - The saver no longer turns on cursor-fx's subtle version; a subtle that an older saver turned on is turned off once.
 - The watcher also listens to power-profiles-daemon over D-Bus, and `afterburn cursor-sync` re-checks the effect after a profile switch.
 
+### Fixed (review of the saver)
+- The Ghostty config is written to a temp file and moved into place, so an interrupted write never leaves half a config.
+- `afterburn laptop` re-checks the animation even when the saver itself does not change, and the watcher re-checks the cursor once at start (an install upgraded with the saver on now drops the old subtle effect).
+- Profile switches are still picked up every 30 seconds when the D-Bus monitor is missing.
+
 ### Added
 - **`CURSOR_FX=off`** keeps cursor-fx out of the way, for people with their own `custom-shader` lines.
 
