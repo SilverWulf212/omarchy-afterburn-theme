@@ -50,7 +50,9 @@ ab_cursor_now() {
 # interrupted write never leaves a half config, and a symlinked config stays a symlink.
 AB_STILL_MARK='# afterburn battery saver: shaders draw only when the terminal changes (removed when you plug in)'
 AB_STILL_LINE='custom-shader-animation = false'
-# ab_ghostty_still on|off: add or remove those lines, and reload Ghostty when the file changed.
+# ab_ghostty_still on|off: add or remove those lines, and reload Ghostty when the file changed. Fails (so the watcher
+# retries) only when the file could not be read or replaced. A config-file include that sets custom-shader-animation
+# itself wins over this line (Ghostty loads includes last): that is your own setting, and it is left alone.
 ab_ghostty_still() {
   local c rest t tmp
   c=$(ab_ghostty_config)
@@ -60,16 +62,16 @@ ab_ghostty_still() {
     skip { skip = 0; if ($0 == l) next }
     $0 == m { skip = 1; next }
     index($0, l "  # afterburn battery saver") == 1 { next }
-    { print }' "$c") || return 0
+    { print }' "$c") || return 1
   if [[ ${1:-} == on ]]; then
     [[ -z $rest ]] || rest+=$'\n'
     rest+="$AB_STILL_MARK"$'\n'"$AB_STILL_LINE"
   fi
   [[ $rest == "$(cat "$c")" ]] && return 0
-  t=$(realpath -e -- "$c") || return 0
-  tmp=$(mktemp "$t.afterburn.XXXXXX") || return 0
+  t=$(realpath -e -- "$c") || return 1
+  tmp=$(mktemp "$t.afterburn.XXXXXX" 2>/dev/null) || return 1
   if ! { printf '%s\n' "$rest" > "$tmp" && chmod --reference="$t" -- "$tmp" && mv -f -- "$tmp" "$t"; }; then
-    rm -f -- "$tmp"; return 0
+    rm -f -- "$tmp"; return 1
   fi
   pkill -USR2 -x ghostty >/dev/null 2>&1 || true
 }

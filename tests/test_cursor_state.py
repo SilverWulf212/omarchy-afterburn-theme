@@ -126,6 +126,25 @@ class CursorBookkeeping(unittest.TestCase):
         self.ab("laptop", "auto")         # and come back
         self.assertEqual(self.still(), 1)
 
+    def test_a_failed_restore_keeps_the_saved_effect(self):  # CodeRabbit
+        self.ab("saver", "on")
+        (self.sb.root / "cfx-fails").touch()
+        self.sb.afterburn("saver", "off")
+        self.assertEqual((self.effect(), self.pre.read_text().strip()), ("off", "lightning"))
+        (self.sb.root / "cfx-fails").unlink()
+        self.ab("cursor-sync")
+        self.assertEqual((self.effect(), self.pre.exists()), ("lightning", False))
+
+    def test_a_still_line_that_cannot_be_written_fails_cursor_sync(self):  # CodeRabbit: the watcher must retry
+        self.profile("balanced")
+        self.ghostty.parent.chmod(0o555)
+        self.addCleanup(self.ghostty.parent.chmod, 0o755)
+        r = self.sb.afterburn("cursor-sync")
+        self.assertNotEqual(r.returncode, 0)
+        self.ghostty.parent.chmod(0o755)
+        self.ab("cursor-sync")
+        self.assertEqual(self.still(), 1)
+
     def test_the_still_line_keeps_the_config_mode(self):  # written to a temp file and moved over
         import os, stat
         self.ghostty.chmod(0o600)

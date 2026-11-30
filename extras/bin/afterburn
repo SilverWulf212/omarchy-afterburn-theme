@@ -297,8 +297,8 @@ cfx_sync() {
       [[ -f $CFX_PRE ]] || cfx_now > "$CFX_PRE"
       cursor-fx off >/dev/null 2>&1 || true
     elif [[ -f $CFX_PRE ]]; then
-      cursor-fx "$(cat "$CFX_PRE")" >/dev/null 2>&1 || true
-      rm -f "$CFX_PRE"
+      # Kept when the restore fails, so the next cursor-sync or apply can try again.
+      cursor-fx "$(cat "$CFX_PRE")" >/dev/null 2>&1 && rm -f "$CFX_PRE"
     fi
     if [[ -f $SUBTLE_REC ]]; then
       cursor-fx subtle off >/dev/null 2>&1 || true
