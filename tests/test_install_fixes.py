@@ -161,7 +161,7 @@ fi
     def test_a_failing_cursor_fx_installer_does_not_stop_the_rest(self):
         r = self.sb.install(STUB_CFX_FAIL="1")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("cursor-fx's own installer failed; the rest of the install will continue", r.stdout)
+        self.assertIn("cursor-fx's own installer failed; the rest of the install will continue. Retry it with: (cd ", r.stdout)
         self.assertIn("omarchy theme set afterburn", self.sb.call_log())
         self.assertTrue((self.sb.home / ".local/share/afterburn/ghostty-cursor-fx").exists(), "checkout kept for uninstall")
         self.assertNotIn("✓ cursor-fx installed", r.stdout)

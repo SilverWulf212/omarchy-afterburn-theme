@@ -179,7 +179,7 @@ elif ask "Install cursor-fx, animated Ghostty cursors by Avarce (MIT, from Silve
       ok "cursor-fx installed (old Ghostty config backed up in $AB_SAVEPOINTS/)"
     else
       CHANGED+=("cursor-fx's own installer failed partway (checkout kept in $CFX_DIR; old Ghostty config in $AB_SAVEPOINTS/)")
-      skip "cursor-fx's own installer failed; the rest of the install will continue. Re-run this script later to try again"
+      skip "cursor-fx's own installer failed; the rest of the install will continue. Retry it with: (cd $CFX_DIR && ./install.sh)"
     fi
   else
     rm -rf "$CFX_DIR"
