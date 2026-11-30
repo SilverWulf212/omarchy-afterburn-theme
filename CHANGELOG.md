@@ -1,6 +1,18 @@
 # Changelog
 
-Dates are 2026. The theme installs from `main`, so the 2.0.7 section below is the current release.
+Dates are 2026. The theme installs from `main`, so the 2.0.8 section below is the current release.
+
+## 2.0.8 — 2026-11-30
+
+The power-profile saver from Brams-s (#9).
+
+### Changed
+- **The laptop saver follows the power profile**, not just the power source. **Power-saver**: no shadow, no spin, and the cursor effect held off the way fullscreen quiet holds it (it comes back when you leave power-saver). **Balanced**: the effect stays, but Ghostty stops animating shaders (`custom-shader-animation = false` under a marker comment at the end of the Ghostty config), so effects move only when the terminal changes. **Performance**: fully animated. Any animated Ghostty shader redraws every frame: about 17 W extra measured on a 120 Hz laptop panel. Omarchy already switches to power-saver on battery, so unplugged laptops behave as before minus the effect. Without power-profiles-daemon, battery still means saver.
+- The saver no longer turns on cursor-fx's subtle version; a subtle that an older saver turned on is turned off once.
+- The watcher also listens to power-profiles-daemon over D-Bus, and `afterburn cursor-sync` re-checks the effect after a profile switch.
+
+### Added
+- **`CURSOR_FX=off`** keeps cursor-fx out of the way, for people with their own `custom-shader` lines.
 
 ## 2.0.7 — 2026-11-30
 
