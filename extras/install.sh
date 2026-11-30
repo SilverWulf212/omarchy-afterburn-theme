@@ -26,7 +26,7 @@ fi
 . "$HERE/afterburn-theme.sh"   # AB_BASHRC_LINE
 HOOK_NAME=50-afterburn-extras
 HOOKS="$HOME/.config/omarchy/hooks/theme-set.d"
-CFX_REPO=https://github.com/Avarce/ghostty-cursor-fx.git
+CFX_REPO=https://github.com/SilverWulf212/ghostty-cursor-fx.git   # mirror; Avarce upstream went offline (#10)
 CFX_PIN=252df6c6344fe68ab8715d3e4a57f73ad91ed7ed   # version tested with Afterburn
 CFX_DIR="$HOME/.local/share/afterburn/ghostty-cursor-fx"
 YES=false; [[ ${1:-} == --yes || ${1:-} == -y ]] && YES=true
@@ -83,7 +83,7 @@ cat <<'EOF'
     "open in terminal" action. uninstall.sh puts your old default back.
   • FONT: switches your system font to JetBrainsMono Nerd Font (terminals, bar, menus).
     uninstall.sh puts your old font back.
-  • THIRD-PARTY CODE: downloads ghostty-cursor-fx by Avarce (MIT) from GitHub, pinned
+  • THIRD-PARTY CODE: downloads ghostty-cursor-fx by Avarce (MIT) from a GitHub mirror, pinned
     to one tested commit, and runs its installer. It writes ~/.local/bin/cursor-fx,
     ~/.config/ghostty/shaders/ and cursor-effects/, edits ~/.config/ghostty/config,
     and, if ~/.pi/agent exists, adds a pi extension and turns on showHardwareCursor.
