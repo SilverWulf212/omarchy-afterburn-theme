@@ -273,6 +273,9 @@ other_lock_enabled() {
 # --- Lock Screen Explorer mode ---------------------------------------------------------------------------------
 explorer_mode() { [[ -f $MARKER ]] && grep -qx 'mode=explorer' "$MARKER"; }
 explorer_enabled() { [[ $(plugin_state "$EXPLORER_ID") == enabled ]]; }
+# The explorer's state from a plugin list that was actually read (enabled, disabled, or empty when absent).
+# Fails when the list cannot be read: unknown is not disabled.
+explorer_state() { local list; list=$(omarchy-plugin-list 2>/dev/null) || return 1; awk -v id="$EXPLORER_ID" '$1 == id { print $2; exit }' <<<"$list"; }
 explorer_ipc() { omarchy-shell lock "$@" 2>/dev/null; }
 # The design the explorer shows, or nothing (and status 1) when it does not answer: never a guess.
 explorer_design() { local d; d=$(explorer_ipc design) && [[ -n $d ]] && printf '%s\n' "$d"; }
@@ -343,10 +346,10 @@ install_explorer() {
 }
 
 uninstall_explorer() {
-  local cur prev list
+  local cur prev xs
   # A plugin list that cannot be read is "unknown", not "disabled": the explorer may still be showing our design.
-  list=$(omarchy-plugin-list 2>/dev/null) || die "could not read Omarchy's plugin list; nothing removed. Try again in your session"
-  if [[ $(awk -v id="$EXPLORER_ID" '$1 == id { print $2; exit }' <<<"$list") == enabled ]]; then
+  xs=$(explorer_state) || die "could not read Omarchy's plugin list; nothing removed. Try again in your session"
+  if [[ $xs == enabled ]]; then
     # Never delete the design while the explorer may still be showing it and we cannot tell.
     cur=$(explorer_design) || die "Lock Screen Explorer did not answer; nothing removed. Try again in your session"
     prev=$(cat "$PREV_DESIGN" 2>/dev/null) || prev=""
@@ -396,7 +399,13 @@ unpark_explorer() {
 
 install_layer() {
   [[ -f $EMBER_SRC ]] || die "missing $EMBER_SRC"
-  if explorer_enabled; then
+  local xs
+  if ! xs=$(explorer_state); then
+    # Our design may be on screen: never take it away on a guess.
+    explorer_mode && die "could not read Omarchy's plugin list; nothing changed. Try again in your session"
+    xs=unknown
+  fi
+  if [[ $xs == enabled ]]; then
     install_explorer
     return
   fi

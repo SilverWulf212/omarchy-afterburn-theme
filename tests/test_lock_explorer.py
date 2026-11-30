@@ -216,6 +216,15 @@ class LockExplorerTests(unittest.TestCase):
         self.assertEqual(sb.marker.read_text(), "mode=explorer\n")
         self.assertEqual(self.design(sb), "my-afterburn")
 
+    def test_reinstall_keeps_the_design_when_the_plugin_list_cannot_be_read(self):  # Codex bot on #14
+        sb = self.sandbox()
+        sb.lock("install")
+        r = sb.lock("install", STUB_LIST_FAIL="1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertTrue((self.designs(sb) / "Afterburn.qml").is_file())
+        self.assertEqual(sb.marker.read_text(), "mode=explorer\n")
+        self.assertEqual(self.design(sb), "my-afterburn")
+
     def test_a_failed_lock_uninstall_keeps_its_records_for_the_retry(self):  # PR #9 review
         sb = self.sandbox()
         sb.lock("install")
