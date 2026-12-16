@@ -11,13 +11,13 @@ FAIL_ZSH = REPO / "extras" / "afterburn-fail.zsh"
 ZSH = shutil.which("zsh")
 
 
-def interactive(sb, keys, conf=True, after=""):
+def interactive(sb, keys, conf=True, after="", env_extra=None):
     """Run a real interactive zsh (no rc files) in a pty; return the output after sourcing, then after each key line."""
     c = sb.home / ".config/afterburn/afterburn.conf"
     if conf and not c.exists():
         sb.write_state_text(c, "")
     (sb.bin / "zsh").symlink_to(ZSH)
-    env = sb.env()
+    env = sb.env(**(env_extra or {}))
     pid, fd = pty.fork()
     if pid == 0:
         os.execve(str(sb.bin / "zsh"), ["zsh", "-f", "-i", "+Z"], env)   # +Z: no line editor, so the prompt ends the output
@@ -98,6 +98,40 @@ class FailFlashZshTests(unittest.TestCase):
         import re
         out = interactive(sb, ["setopt ksh_arrays; ls_nope_xyz\n"])[1]
         self.assertIn("✗ setopt ksh_arrays; ls_nope_xyz  exit 127", re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", out))
+
+    def play_output(self, fx, env_extra=None, palette=None):
+        sb = Sandbox()
+        self.addCleanup(sb.cleanup)
+        sb.write_state_text(sb.home / ".local/state/omarchy/current/theme.name", "afterburn\n")
+        sb.write_state_text(sb.home / ".config/afterburn/afterburn.conf", f"FAIL_FX={fx}\n")
+        if palette is not None:
+            sb.write_state_text(sb.home / ".local/state/afterburn/palette.env", palette)
+        return interactive(sb, ["false\n"], env_extra=env_extra)[1]
+
+    def test_truecolor_terminals_keep_24bit_output(self):
+        out = self.play_output("burn", env_extra={"COLORTERM": "truecolor"})
+        self.assertIn("\x1b[38;2;255;196;138m", out)
+        self.assertNotIn("38;5;", out)
+
+    def test_256_color_fallback_uses_nearest_palette_colors(self):
+        out = self.play_output("burn", env_extra={"COLORTERM": ""})
+        for n in (222, 202, 94, 240):
+            self.assertIn(f"\x1b[38;5;{n}m", out)
+        self.assertNotIn("38;2;", out)
+        custom = self.play_output("burn", env_extra={"COLORTERM": "truecolor"},
+                                  palette="FLARE=ffffff\nEMBER=000000\nRUST=ff0000\nASH=808080\n")
+        self.assertIn("38;2;255;0;0", custom)
+        fallback = self.play_output("burn", env_extra={"COLORTERM": ""},
+                                    palette="FLARE=ffffff\nEMBER=000000\nRUST=ff0000\nASH=808080\n")
+        for n in (231, 16, 196, 244):
+            self.assertIn(f"\x1b[38;5;{n}m", fallback)
+
+    def test_fail_fx_sparks_plays_ember_sparks(self):
+        out = self.play_output("sparks", env_extra={"COLORTERM": "truecolor"})
+        self.assertIn("\x1b[2K", out)
+        self.assertTrue(any(ch in out for ch in "✦✧·⋅"), out[-200:])
+        self.assertIn("\x1b[38;2;255;196;138m", out)
+        self.assertIn("\x1b[38;2;94;91;85m", out)
 
     def test_hooks_install_even_when_stdout_is_redirected_while_sourcing(self):
         sb = Sandbox()
