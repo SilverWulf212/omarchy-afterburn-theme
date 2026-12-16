@@ -14,6 +14,8 @@
 #   afterburn laptop auto|on|off      LAPTOP_MODE; on/off also switch saver
 #   afterburn colors [--menu]         palette: swatches on a tty, Omarchy menu otherwise
 #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
+#   afterburn version                 print the Afterburn version (also --version, -V)
+#   afterburn completion bash|zsh     print shell completion for bash or zsh
 #
 # Config: ${XDG_CONFIG_HOME:-~/.config}/afterburn/afterburn.conf (KEY=VALUE, sourced)
 #         ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE: a value you save here wins; leave it out and the
@@ -44,8 +46,88 @@ cmd_version() {
   printf '%s\n' "$v"
 }
 
+cmd_completion() {
+  local shell=${1:-}
+  case $shell in
+    bash)
+      cat <<'EOF'
+_afterburn() {
+  local cur="${COMP_WORDS[COMP_CWORD]}"
+  local cmds="status doctor get set unset apply level quiet saver laptop colors locate live cursor-sync version completion help"
+  local keys="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX"
+  if (( COMP_CWORD == 1 )); then
+    COMPREPLY=( $(compgen -W "$cmds" -- "$cur") )
+    return 0
+  fi
+  case ${COMP_WORDS[1]} in
+    level)       COMPREPLY=( $(compgen -W "cool normal hot" -- "$cur") ) ;;
+    quiet|saver) COMPREPLY=( $(compgen -W "on off" -- "$cur") ) ;;
+    laptop)      COMPREPLY=( $(compgen -W "auto on off" -- "$cur") ) ;;
+    live)        COMPREPLY=( $(compgen -W "on off next" -- "$cur") ) ;;
+    completion)  COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ) ;;
+    colors)      COMPREPLY=( $(compgen -W "--menu" -- "$cur") ) ;;
+    get|unset)   COMPREPLY=( $(compgen -W "$keys" -- "$cur") ) ;;
+    set)         (( COMP_CWORD == 2 )) && COMPREPLY=( $(compgen -W "$keys" -- "$cur") ) ;;
+  esac
+  return 0
+}
+complete -F _afterburn afterburn
+EOF
+      ;;
+    zsh)
+      cat <<'EOF'
+#compdef afterburn
+
+_afterburn() {
+  local -a commands
+  commands=(
+    'status:show settings, heat level, quiet/saver and cursor effect'
+    'doctor:read-only checkup'
+    'get:print one setting or all'
+    'set:set a setting'
+    'unset:drop a saved setting'
+    'apply:regenerate hyprland.lua and reload'
+    'level:heat level (cool normal hot)'
+    'quiet:fullscreen quiet mode (on off)'
+    'saver:power-saver mode (on off)'
+    'cursor-sync:re-check the cursor effect'
+    'laptop:laptop mode (auto on off)'
+    'colors:colour palette picker'
+    'locate:US ZIP to lat/lon'
+    'live:live wallpaper (on off next)'
+    'version:print the Afterburn version'
+    'completion:print shell completion (bash zsh)'
+    'help:show help'
+  )
+  _arguments -C \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '(-V --version)'{-V,--version}'[show version]' \
+    '1:command:->cmd' \
+    '*::arg:->args'
+  case $state in
+    cmd) _describe 'command' commands ;;
+    args)
+      case $words[1] in
+        level) _values 'heat level' cool normal hot ;;
+        quiet|saver) _values 'mode' on off ;;
+        laptop) _values 'laptop mode' auto on off ;;
+        live) _values 'live wallpaper' on off next ;;
+        completion) _values 'shell' bash zsh ;;
+        colors) _values 'option' --menu ;;
+        get|unset) _values 'key' ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX ;;
+      esac ;;
+  esac
+}
+_afterburn "$@"
+EOF
+      ;;
+    *) echo "afterburn: usage: afterburn completion bash|zsh" >&2; return 2 ;;
+  esac
+}
+
 case ${1:-} in
   version|--version|-V) cmd_version; exit $? ;;
+  completion) cmd_completion "${2:-}"; exit $? ;;
 esac
 
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/afterburn"
@@ -79,7 +161,7 @@ declare -A DEFAULT=([HEAT_SOURCE]=time [EVENING_HOURS]=19-07 [ZIP]="" [LAT]="" [
 die() { echo "afterburn: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -u$/{ /^set -u$/d; s/^# \{0,1\}//; p; }' "$0"
 }
 
 write_default_conf() {
