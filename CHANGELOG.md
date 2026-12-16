@@ -1,6 +1,23 @@
 # Changelog
 
-Dates are 2026. The theme installs from `main`, so the 2.0.8 section below is the current release.
+Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is the current release.
+
+## 2.0.9 — 2026-12-15
+
+### Added
+- **Live wallpaper control.** `afterburn live on|off|next` switches the current wallpaper to its live loop, returns to the matching still, or steps to the next live loop.
+- **Version command.** `afterburn version`, `afterburn --version` and `afterburn -V` print the installed version from the repository's `VERSION` file.
+- **Shell completion.** `afterburn completion bash` and `afterburn completion zsh` print completion scripts for the CLI.
+- **`NO_COLOR` support.** Setting `NO_COLOR` disables ANSI colour in the `afterburn` CLI and `extras/install.sh` output.
+- **Sparks fail-flash style.** `FAIL_FX=sparks` joins `burn`, `cascade`, `dissolve` and `random` in both the bash and zsh fail flashes. On terminals without truecolor (no `COLORTERM=truecolor`/`24bit`), the flash falls back to 256-color ANSI codes.
+- **Theme border motion.** Base and edition `hyprland.lua` files include a looping `borderangle` border spin; the subtle pack's `ROTATE` and quiet/saver modes still control the generated glow turn.
+- **Expanded wallpaper verification and CI.** `tools/wallpapers/verify.py` now verifies the three 8-second orange base live loops (`7-nozzle-live.mp4`, `8-ember-live.mp4`, `9-horizon-live.mp4`) alongside the six edition loops, and adds `--check` (compare with `docs/wallpapers/verification.json`, nonzero on mismatch/missing) and `--write` (refresh it). CI checks Lua syntax, zsh syntax, Python compilation, wallpaper tool tests, `verify.py --check` and `tools/check-docs.py`.
+- **Docs validation.** `tools/check-docs.py` checks local Markdown links, README settings keys, edition coverage and new-feature docs.
+- **More tests** covering the new CLI commands, fail-flash styles and fallbacks, border spin, palette contrast and docs.
+
+### Fixed
+- Phantom and Redline accent colours were adjusted to meet WCAG AA contrast (at least 4.5:1) against their backgrounds.
+- Fixed the malformed starship link syntax in the subtle-pack spec.
 
 ## 2.0.8 — 2026-11-30
 
