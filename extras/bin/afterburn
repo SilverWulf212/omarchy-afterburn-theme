@@ -14,12 +14,122 @@
 #   afterburn laptop auto|on|off      LAPTOP_MODE; on/off also switch saver
 #   afterburn colors [--menu]         palette: swatches on a tty, Omarchy menu otherwise
 #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
+#   afterburn live on|off|next        live wallpapers: switch to live loop, return to still, or step next
+#   afterburn version                 print the Afterburn version (also --version, -V)
+#   afterburn completion bash|zsh     print shell completion for bash or zsh
 #
 # Config: ${XDG_CONFIG_HOME:-~/.config}/afterburn/afterburn.conf (KEY=VALUE, sourced)
 #         ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE: a value you save here wins; leave it out and the
 #         active edition's edition.conf decides, then the built-in default (see afterburn-theme.sh)
 # State:  ${XDG_STATE_HOME:-~/.local/state}/afterburn/  (level, quiet, saver, prev-cursor-fx, cursor-pre-quiet, weather.json)
 set -u
+
+# Resolve where this script really lives: normally ~/.local/bin/afterburn is a symlink into the theme.
+# `version` works before the theme is installed and without any Omarchy state.
+AB_SELF=${BASH_SOURCE[0]}
+if command -v readlink >/dev/null 2>&1; then
+  AB_SELF=$(readlink -f -- "$AB_SELF" 2>/dev/null || printf '%s\n' "$AB_SELF")
+fi
+AB_REPO=$(cd -- "$(dirname -- "$AB_SELF")/../.." 2>/dev/null && pwd) || AB_REPO=$(dirname -- "$(dirname -- "$AB_SELF")")
+
+cmd_version() {
+  local f v
+  for f in "$AB_REPO/VERSION" "$HOME/.config/omarchy/themes/afterburn/VERSION"; do
+    [[ -r $f ]] && break
+    f=
+  done
+  [[ -n $f ]] || { echo "afterburn: cannot find VERSION (looked beside $AB_REPO)" >&2; return 1; }
+  v=
+  IFS= read -r v < "$f" || true
+  v=${v#"${v%%[![:space:]]*}"}
+  v=${v%"${v##*[![:space:]]}"}
+  [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "afterburn: bad VERSION '$v' in $f" >&2; return 1; }
+  printf '%s\n' "$v"
+}
+
+cmd_completion() {
+  local shell=${1:-}
+  case $shell in
+    bash)
+      cat <<'EOF'
+_afterburn() {
+  local cur="${COMP_WORDS[COMP_CWORD]}"
+  local cmds="status doctor get set unset apply level quiet saver laptop colors locate live cursor-sync version completion help"
+  local keys="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX"
+  if (( COMP_CWORD == 1 )); then
+    COMPREPLY=( $(compgen -W "$cmds" -- "$cur") )
+    return 0
+  fi
+  case ${COMP_WORDS[1]} in
+    level)       COMPREPLY=( $(compgen -W "cool normal hot" -- "$cur") ) ;;
+    quiet|saver) COMPREPLY=( $(compgen -W "on off" -- "$cur") ) ;;
+    laptop)      COMPREPLY=( $(compgen -W "auto on off" -- "$cur") ) ;;
+    live)        COMPREPLY=( $(compgen -W "on off next" -- "$cur") ) ;;
+    completion)  COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ) ;;
+    colors)      COMPREPLY=( $(compgen -W "--menu" -- "$cur") ) ;;
+    get|unset)   COMPREPLY=( $(compgen -W "$keys" -- "$cur") ) ;;
+    set)         (( COMP_CWORD == 2 )) && COMPREPLY=( $(compgen -W "$keys" -- "$cur") ) ;;
+  esac
+  return 0
+}
+complete -F _afterburn afterburn
+EOF
+      ;;
+    zsh)
+      cat <<'EOF'
+#compdef afterburn
+
+_afterburn() {
+  local -a commands
+  commands=(
+    'status:show settings, heat level, quiet/saver and cursor effect'
+    'doctor:read-only checkup'
+    'get:print one setting or all'
+    'set:set a setting'
+    'unset:drop a saved setting'
+    'apply:regenerate hyprland.lua and reload'
+    'level:heat level (cool normal hot)'
+    'quiet:fullscreen quiet mode (on off)'
+    'saver:power-saver mode (on off)'
+    'cursor-sync:re-check the cursor effect'
+    'laptop:laptop mode (auto on off)'
+    'colors:colour palette picker'
+    'locate:US ZIP to lat/lon'
+    'live:live wallpaper (on off next)'
+    'version:print the Afterburn version'
+    'completion:print shell completion (bash zsh)'
+    'help:show help'
+  )
+  _arguments -C \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '(-V --version)'{-V,--version}'[show version]' \
+    '1:command:->cmd' \
+    '*::arg:->args'
+  case $state in
+    cmd) _describe 'command' commands ;;
+    args)
+      case $words[1] in
+        level) _values 'heat level' cool normal hot ;;
+        quiet|saver) _values 'mode' on off ;;
+        laptop) _values 'laptop mode' auto on off ;;
+        live) _values 'live wallpaper' on off next ;;
+        completion) _values 'shell' bash zsh ;;
+        colors) _values 'option' --menu ;;
+        get|unset) _values 'key' ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX ;;
+      esac ;;
+  esac
+}
+_afterburn "$@"
+EOF
+      ;;
+    *) echo "afterburn: usage: afterburn completion bash|zsh" >&2; return 2 ;;
+  esac
+}
+
+case ${1:-} in
+  version|--version|-V) cmd_version; exit $? ;;
+  completion) cmd_completion "${2:-}"; exit $? ;;
+esac
 
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/afterburn"
 CONF="$CONF_DIR/afterburn.conf"
@@ -52,7 +162,7 @@ declare -A DEFAULT=([HEAT_SOURCE]=time [EVENING_HOURS]=19-07 [ZIP]="" [LAT]="" [
 die() { echo "afterburn: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -u$/{ /^set -u$/d; s/^# \{0,1\}//; p; }' "$0"
 }
 
 write_default_conf() {
@@ -530,6 +640,146 @@ cmd_level() {
   if [[ $HEAT_WALLPAPERS == yes ]]; then swap_wallpaper "$1"; fi
 }
 
+# `afterburn live`: work with the active theme's own backgrounds folder, so a base theme gets its
+# orange/edition loops and an installed edition gets its signature loop. Paths are canonicalised
+# before calling Omarchy's wallpaper setter.
+live_dir() {
+  local d
+  d=$(realpath -m "$CUR_THEME/backgrounds" 2>/dev/null) || return 1
+  [[ -d $d ]] || return 1
+  printf '%s\n' "$d"
+}
+
+live_loops() { # live_loops DIR: video loops in the active theme, sorted by basename
+  local dir=$1
+  local -a files=()
+  shopt -s nullglob
+  files=("$dir"/*.mp4 "$dir"/*.webm "$dir"/*.mov)
+  shopt -u nullglob
+  (( ${#files[@]} )) || return 0
+  printf '%s\n' "${files[@]}" | LC_ALL=C sort
+}
+
+live_target_for_still() { # live_target_for_still DIR STILL
+  local dir=$1 cur=$2 base stem cand loop
+  local -a loops=()
+  base=$(basename -- "$cur")
+  stem=${base%.*}
+  for cand in "$dir/$stem-live.mp4" "$dir/$stem-live.webm" "$dir/$stem-live.mov"; do
+    [[ -f $cand ]] && { printf '%s\n' "$cand"; return 0; }
+  done
+  case $stem in
+    1-horizon) cand="$dir/9-horizon-live.mp4" ;;
+    4-nozzle)  cand="$dir/7-nozzle-live.mp4" ;;
+    6-ember)   cand="$dir/8-ember-live.mp4" ;;
+    *)         cand= ;;
+  esac
+  if [[ -n $cand && -f $cand ]]; then
+    printf '%s\n' "$cand"
+    return 0
+  fi
+  mapfile -t loops < <(live_loops "$dir")
+  (( ${#loops[@]} )) || return 1
+  printf '%s\n' "${loops[0]}"
+}
+
+live_target_for_loop() { # live_target_for_loop DIR LOOP
+  local dir=$1 cur=$2 base stem art cand
+  local -a stills=()
+  base=$(basename -- "$cur")
+  stem=${base%.*}
+  if [[ $stem == *-live ]]; then
+    for cand in "$dir/${stem%-live}.jpg" "$dir/${stem%-live}.jpeg" "$dir/${stem%-live}.png" "$dir/${stem%-live}.webp"; do
+      [[ -f $cand ]] && { printf '%s\n' "$cand"; return 0; }
+    done
+  fi
+  case $stem in
+    7-nozzle-live)  cand="$dir/4-nozzle.jpg" ;;
+    8-ember-live)   cand="$dir/6-ember.jpg" ;;
+    9-horizon-live) cand="$dir/1-horizon.jpg" ;;
+    *)              cand= ;;
+  esac
+  if [[ -n $cand && -f $cand ]]; then
+    printf '%s\n' "$cand"
+    return 0
+  fi
+  # Edition loops are named live-<artwork>.mp4; find a matching *-<artwork>.jpg (Lite's
+  # 8-heat-shield), then fall back to the edition's default 1-horizon.jpg.
+  if [[ $stem == live-* ]]; then
+    art=${stem#live-}
+    shopt -s nullglob
+    stills=("$dir"/*-"$art".jpg "$dir"/*-"$art".jpeg "$dir"/*-"$art".png "$dir"/*-"$art".webp)
+    shopt -u nullglob
+    (( ${#stills[@]} )) && { printf '%s\n' "${stills[0]}"; return 0; }
+  fi
+  for cand in "$dir/1-horizon.jpg" "$dir/1-horizon.png"; do
+    [[ -f $cand ]] && { printf '%s\n' "$cand"; return 0; }
+  done
+  shopt -s nullglob
+  stills=("$dir"/*.jpg "$dir"/*.jpeg "$dir"/*.png "$dir"/*.webp)
+  shopt -u nullglob
+  (( ${#stills[@]} )) || return 1
+  printf '%s\n' "${stills[0]}"
+}
+
+cmd_live() {
+  local action=${1:-} dir cur target base is_loop=0 i
+  local -a loops=()
+  case $action in on|off|next) ;; *) die "usage: afterburn live on|off|next" ;; esac
+  is_afterburn || die "live wallpaper control is for Afterburn themes (active theme: ${THEME_NAME:-unknown})"
+  dir=$(live_dir) || die "no background folder at $CUR_THEME/backgrounds (run: omarchy theme set afterburn)"
+  mapfile -t loops < <(live_loops "$dir")
+  cur=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || cur=
+  [[ -n $cur && -f $cur ]] || cur=
+  if [[ -n $cur && $(dirname -- "$cur") != "$dir" ]]; then cur=; fi
+  if [[ -n $cur && ( $cur == *.mp4 || $cur == *.webm || $cur == *.mov ) ]]; then is_loop=1; fi
+  case $action in
+    on)
+      (( ${#loops[@]} )) || die "no live loops in $dir"
+      if (( is_loop )); then
+        printf 'live: already live: %s\n' "$(basename -- "$cur")"
+        return 0
+      fi
+      if [[ -n $cur ]]; then
+        target=$(live_target_for_still "$dir" "$cur") || die "no live loop matches $(basename -- "$cur")"
+      else
+        target=${loops[0]}
+      fi
+      ;;
+    off)
+      if (( ! is_loop )); then
+        printf 'live: already on a still wallpaper\n'
+        return 0
+      fi
+      target=$(live_target_for_loop "$dir" "$cur") || die "no still matches $(basename -- "$cur")"
+      ;;
+    next)
+      (( ${#loops[@]} )) || die "no live loops in $dir"
+      target=${loops[0]}
+      if (( is_loop )); then
+        for i in "${!loops[@]}"; do
+          if [[ ${loops[$i]} == "$cur" ]]; then
+            target=${loops[$(((i + 1) % ${#loops[@]}))]}
+            break
+          fi
+        done
+      fi
+      if [[ $target == "$cur" ]]; then
+        printf 'live: already live: %s\n' "$(basename -- "$cur")"
+        return 0
+      fi
+      ;;
+  esac
+  command -v omarchy-theme-bg-set >/dev/null 2>&1 || die "omarchy-theme-bg-set not found"
+  omarchy-theme-bg-set "$target" || die "could not set wallpaper: $target"
+  base=$(basename -- "$target")
+  if [[ $action == off ]]; then
+    printf 'live: off (%s)\n' "$base"
+  else
+    printf 'live: %s (%s)\n' "$action" "$base"
+  fi
+}
+
 cmd_mode() { # quiet|saver on|off
   local name=$1 v=${2:-} was
   case $v in on|off) ;; *) die "usage: afterburn $name on|off" ;; esac
@@ -583,8 +833,12 @@ pick_tty() {
   done < <(palette)
   for i in "${!names[@]}"; do
     hex=${hexes[$i]#\#}
-    rgb="$((0x${hex:0:2}));$((0x${hex:2:2}));$((0x${hex:4:2}))"
-    printf '%3d  \033[48;2;%sm      \033[0m  %-10s %s\n' "$((i + 1))" "$rgb" "${names[$i]}" "${hexes[$i]}"
+    if [[ -n ${NO_COLOR:-} ]]; then
+      printf '%3d  %-10s %s\n' "$((i + 1))" "${names[$i]}" "${hexes[$i]}"
+    else
+      rgb="$((0x${hex:0:2}));$((0x${hex:2:2}));$((0x${hex:4:2}))"
+      printf '%3d  \033[48;2;%sm      \033[0m  %-10s %s\n' "$((i + 1))" "$rgb" "${names[$i]}" "${hexes[$i]}"
+    fi
   done
   read -rp "Pick a number to copy (Enter to quit): " n || { echo; return 0; }
   [[ -z $n ]] && return 0
@@ -653,6 +907,7 @@ case $cmd in
   laptop) cmd_laptop "$@" ;;
   colors) cmd_colors "$@" ;;
   locate) cmd_locate "$@" ;;
+  live)   cmd_live "$@" ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
 esac
