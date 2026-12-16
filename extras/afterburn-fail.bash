@@ -2,8 +2,9 @@
 # Part of the Afterburn subtle pack. Source it from ~/.bashrc:
 #   [[ -f ~/.config/omarchy/themes/afterburn/extras/afterburn-fail.bash ]] && source ...
 #
-# After a failed command, plays one short truecolor animation (burn, cascade,
-# dissolve) on a line showing "✗ <command>  exit N", then erases the line.
+# After a failed command, plays one short animation (burn, cascade, dissolve,
+# sparks) on a line showing "✗ <command>  exit N", then erases the line.
+# Truecolor when COLORTERM is truecolor/24bit, otherwise the nearest xterm-256 colour.
 # Total under ~450 ms. Pure bash on the success path. A flash costs 11 forks: two stat, one
 # history subshell, and one sleep per frame (8). Needs bash 4.4+ (${var@P}).
 #
@@ -11,7 +12,7 @@
 # where no new command ran (an empty Enter after a failure keeps the old $?), any theme that
 # is not Afterburn or an Afterburn edition (Omarchy's current theme name, read only after a failure),
 # and no ~/.config/afterburn/afterburn.conf (uninstalled: open shells stop flashing too).
-# FAIL_FX (random|burn|cascade|dissolve|off) comes from
+# FAIL_FX (random|burn|cascade|dissolve|sparks|off) comes from
 # ${XDG_CONFIG_HOME:-~/.config}/afterburn/afterburn.conf, re-read when mtime changes.
 
 if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
@@ -23,6 +24,7 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
   __AFTERBURN_PAL_MTIME=${__AFTERBURN_PAL_MTIME-}
   __AFB_CASCADE=('▀' '▄' '_' '.')
   __AFB_DISSOLVE=('▓' '▒' '░')
+  __AFB_SPARKS=('✦' '✧' '·' '⋅')
 
   # Re-read FAIL_FX only when the conf file's mtime changes.
   __afterburn_fail_load_conf() {
@@ -42,6 +44,35 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     done < "$conf"
   }
 
+  # SGR sequence for an RGB colour in REPLY: truecolor when COLORTERM is truecolor/24bit,
+  # otherwise the nearest xterm-256 colour (6x6x6 cube or 24-step grey ramp).
+  __afterburn_fail_color() {
+    local r=$1 g=$2 b=$3
+    if [[ ${COLORTERM-} == truecolor || ${COLORTERM-} == 24bit ]]; then
+      REPLY=$'\e[38;2;'"${r};${g};${b}m"
+      return 0
+    fi
+    local -a lv=(0 95 135 175 215 255)
+    local ri gi bi dr dg db d best=16 bestd=100000000 cr cg cb n gv
+    for ((ri = 0; ri < 6; ri++)); do
+      cr=${lv[ri]}; dr=$((cr - r))
+      for ((gi = 0; gi < 6; gi++)); do
+        cg=${lv[gi]}; dg=$((cg - g))
+        for ((bi = 0; bi < 6; bi++)); do
+          cb=${lv[bi]}; db=$((cb - b))
+          d=$((dr*dr + dg*dg + db*db))
+          if (( d < bestd )); then bestd=$d; best=$((16 + 36*ri + 6*gi + bi)); fi
+        done
+      done
+    done
+    for ((n = 0; n < 24; n++)); do
+      gv=$((8 + 10*n))
+      d=$(((gv-r)*(gv-r) + (gv-g)*(gv-g) + (gv-b)*(gv-b)))
+      if (( d < bestd )); then bestd=$d; best=$((232 + n)); fi
+    done
+    REPLY=$'\e[38;5;'"${best}m"
+  }
+
   # Colours of the active Afterburn theme or edition, written by the theme-set hook to
   # ${XDG_STATE_HOME:-~/.local/state}/afterburn/palette.env (FLARE=, EMBER=, RUST=, ASH= as 6-digit hex).
   # Re-read only when the file's mtime changes; no file means the base colours.
@@ -51,12 +82,15 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     mtime=$(stat -c %Y -- "$pal" 2>/dev/null) || mtime=missing
     [[ $mtime == "$__AFTERBURN_PAL_MTIME" ]] && return 0
     __AFTERBURN_PAL_MTIME=$mtime
-    __AFB_FLARE=$'\e[38;2;255;196;138m' __AFB_EMBER=$'\e[38;2;255;90;31m'
-    __AFB_RUST=$'\e[38;2;122;62;22m' __AFB_ASH=$'\e[38;2;94;91;85m'
+    __afterburn_fail_color 255 196 138; __AFB_FLARE=$REPLY
+    __afterburn_fail_color 255 90 31; __AFB_EMBER=$REPLY
+    __afterburn_fail_color 122 62 22; __AFB_RUST=$REPLY
+    __afterburn_fail_color 94 91 85; __AFB_ASH=$REPLY
     if [[ -r $pal ]]; then
       while IFS='=' read -r k v || [[ -n $k ]]; do
         [[ $v =~ ^[0-9a-fA-F]{6}$ ]] || continue
-        v=$'\e[38;2;'$((16#${v:0:2}))';'$((16#${v:2:2}))';'$((16#${v:4:2}))'m'
+        __afterburn_fail_color $((16#${v:0:2})) $((16#${v:2:2})) $((16#${v:4:2}))
+        v=$REPLY
         case $k in
           FLARE) __AFB_FLARE=$v ;; EMBER) __AFB_EMBER=$v ;;
           RUST) __AFB_RUST=$v ;; ASH) __AFB_ASH=$v ;;
@@ -96,6 +130,8 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
             if (( s < 4 )); then out+="${__AFB_EMBER}${__AFB_CASCADE[s]}"; else out+=' '; fi ;;
           dissolve)
             if (( s < 3 )); then out+="${__AFB_EMBER}${__AFB_DISSOLVE[s]}"; else out+=' '; fi ;;
+          sparks)
+            if (( s < 4 )); then out+="${__AFB_BURN[s]}${__AFB_SPARKS[s]}"; else out+=' '; fi ;;
         esac
       done
       printf '%s' "$out"
@@ -134,10 +170,10 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
       cmd=${cmd:0:40}
       [[ -n $cmd ]] || cmd=command
       case $__AFTERBURN_FAIL_FX in
-        burn|cascade|dissolve) __afterburn_fail_play "$rc" "$__AFTERBURN_FAIL_FX" "$cmd" ;;
+        burn|cascade|dissolve|sparks) __afterburn_fail_play "$rc" "$__AFTERBURN_FAIL_FX" "$cmd" ;;
         *)
-          local -a fxs=(burn cascade dissolve)
-          __afterburn_fail_play "$rc" "${fxs[RANDOM % 3]}" "$cmd" ;;
+          local -a fxs=(burn cascade dissolve sparks)
+          __afterburn_fail_play "$rc" "${fxs[RANDOM % 4]}" "$cmd" ;;
       esac
     fi
     return "$rc"                          # restore $? for the rest of PROMPT_COMMAND

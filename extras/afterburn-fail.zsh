@@ -3,8 +3,9 @@
 #   [[ -f ~/.config/omarchy/themes/afterburn/extras/afterburn-fail.zsh ]] && source ...
 #
 # Same effects, settings and skips as afterburn-fail.bash (see there): after a failed command, one short
-# truecolor animation (burn, cascade, dissolve) on a line showing "✗ <command>  exit N", then the line is
-# erased. FAIL_FX from afterburn.conf, colours from the theme-set hook's palette.env, both re-read on mtime.
+# animation (burn, cascade, dissolve, sparks) on a line showing "✗ <command>  exit N", then the line is
+# erased. Truecolor when COLORTERM is truecolor/24bit, otherwise the nearest xterm-256 colour.
+# FAIL_FX from afterburn.conf, colours from the theme-set hook's palette.env, both re-read on mtime.
 #
 # zsh differences: preexec says a command ran and hands over its text (no history read, no \# trick);
 # zsh gives every precmd hook the real $? and $pipestatus, so the hook's place in precmd_functions does not
@@ -17,7 +18,8 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
   typeset -g __AFTERBURN_FAIL_MTIME= __AFTERBURN_PAL_MTIME= __AFTERBURN_FAIL_FX=random
   typeset -g __AFB_RAN=0 __AFB_CMD=
   typeset -g __AFB_FRAMES=8 __AFB_DELAY_CS=5   # 8 frames, 50 ms each
-  typeset -ga __AFB_CASCADE=('▀' '▄' '_' '.') __AFB_DISSOLVE=('▓' '▒' '░') __AFB_BURN=()
+  typeset -ga __AFB_CASCADE=('▀' '▄' '_' '.') __AFB_DISSOLVE=('▓' '▒' '░')
+  typeset -ga __AFB_SPARKS=('✦' '✧' '·' '⋅') __AFB_BURN=()
   typeset -g __AFB_FLARE __AFB_EMBER __AFB_RUST __AFB_ASH
   zmodload -F zsh/stat b:zstat 2>/dev/null
   zmodload zsh/zselect 2>/dev/null
@@ -47,18 +49,52 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     done < "$conf"
   }
 
+  # SGR sequence for an RGB colour in REPLY: truecolor when COLORTERM is truecolor/24bit,
+  # otherwise the nearest xterm-256 colour (6x6x6 cube or 24-step grey ramp).
+  __afterburn_fail_color() {
+    emulate -L zsh
+    local r=$1 g=$2 b=$3
+    local -a lv
+    local -i ri gi bi dr dg db d best=16 bestd=100000000 cr cg cb n gv
+    if [[ ${COLORTERM-} == truecolor || ${COLORTERM-} == 24bit ]]; then
+      REPLY=$'\e[38;2;'"${r};${g};${b}m"
+      return 0
+    fi
+    lv=(0 95 135 175 215 255)
+    for (( ri = 0; ri < 6; ri++ )); do
+      cr=${lv[ri+1]}; dr=$(( cr - r ))
+      for (( gi = 0; gi < 6; gi++ )); do
+        cg=${lv[gi+1]}; dg=$(( cg - g ))
+        for (( bi = 0; bi < 6; bi++ )); do
+          cb=${lv[bi+1]}; db=$(( cb - b ))
+          d=$(( dr*dr + dg*dg + db*db ))
+          if (( d < bestd )); then bestd=$d; best=$(( 16 + 36*ri + 6*gi + bi )); fi
+        done
+      done
+    done
+    for (( n = 0; n < 24; n++ )); do
+      gv=$(( 8 + 10*n ))
+      d=$(( (gv-r)*(gv-r) + (gv-g)*(gv-g) + (gv-b)*(gv-b) ))
+      if (( d < bestd )); then bestd=$d; best=$(( 232 + n )); fi
+    done
+    REPLY=$'\e[38;5;'"${best}m"
+  }
+
   __afterburn_fail_load_palette() {
     emulate -L zsh
     local pal=${XDG_STATE_HOME:-$HOME/.local/state}/afterburn/palette.env k v REPLY
     __afterburn_fail_mtime "$pal"
     [[ $REPLY == "$__AFTERBURN_PAL_MTIME" ]] && return 0
     __AFTERBURN_PAL_MTIME=$REPLY
-    __AFB_FLARE=$'\e[38;2;255;196;138m' __AFB_EMBER=$'\e[38;2;255;90;31m'
-    __AFB_RUST=$'\e[38;2;122;62;22m' __AFB_ASH=$'\e[38;2;94;91;85m'
+    __afterburn_fail_color 255 196 138; __AFB_FLARE=$REPLY
+    __afterburn_fail_color 255 90 31; __AFB_EMBER=$REPLY
+    __afterburn_fail_color 122 62 22; __AFB_RUST=$REPLY
+    __afterburn_fail_color 94 91 85; __AFB_ASH=$REPLY
     if [[ -r $pal ]]; then
       while IFS='=' read -r k v || [[ -n $k ]]; do
         [[ $v =~ '^[0-9a-fA-F]{6}$' ]] || continue
-        v=$'\e[38;2;'$((16#${v:0:2}))';'$((16#${v:2:2}))';'$((16#${v:4:2}))'m'
+        __afterburn_fail_color $((16#${v:0:2})) $((16#${v:2:2})) $((16#${v:4:2}))
+        v=$REPLY
         case $k in
           FLARE) __AFB_FLARE=$v ;; EMBER) __AFB_EMBER=$v ;;
           RUST) __AFB_RUST=$v ;; ASH) __AFB_ASH=$v ;;
@@ -96,6 +132,7 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
           burn)     if (( s < 4 )); then out+="${__AFB_BURN[s+1]}${ch}"; else out+=' '; fi ;;
           cascade)  if (( s < 4 )); then out+="${__AFB_EMBER}${__AFB_CASCADE[s+1]}"; else out+=' '; fi ;;
           dissolve) if (( s < 3 )); then out+="${__AFB_EMBER}${__AFB_DISSOLVE[s+1]}"; else out+=' '; fi ;;
+          sparks)   if (( s < 4 )); then out+="${__AFB_BURN[s+1]}${__AFB_SPARKS[s+1]}"; else out+=' '; fi ;;
         esac
       done
       print -rn -- "$out"
@@ -130,8 +167,8 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     cmd=${cmd[1,40]}
     [[ -n $cmd ]] || cmd=command
     case $__AFTERBURN_FAIL_FX in
-      burn|cascade|dissolve) __afterburn_fail_play "$rc" "$__AFTERBURN_FAIL_FX" "$cmd" ;;
-      *) local -a fxs=(burn cascade dissolve); __afterburn_fail_play "$rc" "${fxs[RANDOM % 3 + 1]}" "$cmd" ;;
+      burn|cascade|dissolve|sparks) __afterburn_fail_play "$rc" "$__AFTERBURN_FAIL_FX" "$cmd" ;;
+      *) local -a fxs=(burn cascade dissolve sparks); __afterburn_fail_play "$rc" "${fxs[RANDOM % 4 + 1]}" "$cmd" ;;
     esac
     return 0
   }

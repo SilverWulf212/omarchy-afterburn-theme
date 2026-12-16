@@ -10,13 +10,13 @@ FAIL_BASH = REPO / "extras" / "afterburn-fail.bash"
 
 
 # Every flash frame starts with an erase-line escape; the glyph itself is not in every frame.
-def interactive(sb, keys, histcontrol="ignoreboth", after="", conf=True):
+def interactive(sb, keys, histcontrol="ignoreboth", after="", conf=True, env_extra=None):
     """Run a real interactive bash in a pty; return the output after sourcing, then after each key line.
     conf: the subtle pack's afterburn.conf exists (install writes it; uninstall renames it)."""
     c = sb.home / ".config/afterburn/afterburn.conf"
     if conf and not c.exists():
         sb.write_state_text(c, "")
-    env = sb.env(HISTCONTROL=histcontrol, PS1="PRMT> ")
+    env = sb.env(HISTCONTROL=histcontrol, PS1="PRMT> ", **(env_extra or {}))
     pid, fd = pty.fork()
     if pid == 0:
         os.execve(str(sb.bin / "bash"), ["bash", "--norc", "--noprofile", "-i"], env)
@@ -99,6 +99,44 @@ class FailFlashTests(unittest.TestCase):
         conf = sb.home / ".config/afterburn/afterburn.conf"
         out = interactive(sb, ["false\n", f"mv {conf} {conf}.bak\n", "false\n"])[1:]
         self.assertEqual(["\x1b[2K" in o for o in out], [True, False, False])
+
+    def play_output(self, fx, env_extra=None, palette=None):
+        sb = Sandbox()
+        self.addCleanup(sb.cleanup)
+        sb.write_state_text(sb.home / ".config/afterburn/afterburn.conf", f"FAIL_FX={fx}\n")
+        if palette is not None:
+            sb.write_state_text(sb.home / ".local/state/afterburn/palette.env", palette)
+        return interactive(sb, ["false\n"], env_extra=env_extra)[1]
+
+    def test_truecolor_terminals_keep_24bit_output(self):
+        out = self.play_output("burn", env_extra={"COLORTERM": "truecolor"})
+        self.assertIn("\x1b[38;2;255;196;138m", out)
+        self.assertIn("\x1b[38;2;255;90;31m", out)
+        self.assertNotIn("38;5;", out)
+
+    def test_256_color_fallback_uses_nearest_afterburn_palette_colors(self):
+        # No COLORTERM (or an empty one) means no truecolor: base FLARE/EMBER/RUST/ASH map to xterm 222/202/94/240.
+        out = self.play_output("burn", env_extra={"COLORTERM": ""})
+        for n in (222, 202, 94, 240):
+            self.assertIn(f"\x1b[38;5;{n}m", out)
+        self.assertNotIn("38;2;", out)
+
+    def test_256_color_fallback_maps_palette_overrides(self):
+        palette = "FLARE=ffffff\nEMBER=000000\nRUST=ff0000\nASH=808080\n"
+        out = self.play_output("burn", env_extra={"COLORTERM": ""}, palette=palette)
+        for n in (231, 16, 196, 244):
+            self.assertIn(f"\x1b[38;5;{n}m", out)
+        # The same overrides still use truecolor on a capable terminal.
+        tc = self.play_output("burn", env_extra={"COLORTERM": "24bit"}, palette=palette)
+        self.assertIn("\x1b[38;2;255;0;0m", tc)
+        self.assertNotIn("38;5;", tc)
+
+    def test_fail_fx_sparks_plays_ember_sparks(self):
+        out = self.play_output("sparks", env_extra={"COLORTERM": "truecolor"})
+        self.assertIn("\x1b[2K", out)
+        self.assertTrue(any(ch in out for ch in "✦✧·⋅"), out[-200:])
+        self.assertIn("\x1b[38;2;255;196;138m", out)   # flare colour starts the sparks
+        self.assertIn("\x1b[38;2;94;91;85m", out)      # ash cools them
 
     def test_the_hook_goes_first_in_an_array_or_a_string_also_under_set_u(self):
         sb = Sandbox()
