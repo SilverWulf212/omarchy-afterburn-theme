@@ -10,14 +10,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: zsh (for the zsh fail-flash tests)
-        run: sudo apt-get install -y -qq zsh
-      - name: Shell syntax
+      - name: Install shell, Lua and ffmpeg dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zsh lua5.4 ffmpeg
+      - name: Bash syntax
         run: |
           for f in extras/*.sh extras/bin/* extras/lock/*.sh extras/*-hook; do
             [ -f "$f" ] || continue
             head -1 "$f" | grep -q bash || continue
             bash -n "$f" || exit 1
           done
+      - name: Zsh syntax
+        run: |
+          zsh -n extras/afterburn-fail.zsh
+          for f in extras/*.zsh; do
+            [ -f "$f" ] || continue
+            zsh -n "$f" || exit 1
+          done
+      - name: Lua syntax
+        run: |
+          LUAC=$(command -v luac || command -v luac5.4 || command -v luac5.3)
+          [ -n "$LUAC" ] || { echo "no luac compiler found" >&2; exit 1; }
+          find . -name '*.lua' -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
+            "$LUAC" -p "$f" || exit 1
+          done
+      - name: Python compile
+        run: python3 -m compileall -q tools tests extras
       - name: Unit tests
         run: python3 -m unittest discover -s tests
+      - name: Wallpaper tool tests
+        run: python3 -m unittest discover -s tools/wallpapers -p 'test_*.py'
+      - name: Wallpaper verification
+        run: python3 tools/wallpapers/verify.py --check
+      - name: Documentation checks
+        run: python3 tools/check-docs.py
