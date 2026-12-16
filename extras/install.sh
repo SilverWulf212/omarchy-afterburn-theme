@@ -31,9 +31,15 @@ CFX_PIN=252df6c6344fe68ab8715d3e4a57f73ad91ed7ed   # version tested with Afterbu
 CFX_DIR="$HOME/.local/share/afterburn/ghostty-cursor-fx"
 YES=false; [[ ${1:-} == --yes || ${1:-} == -y ]] && YES=true
 
-o() { printf '\033[38;2;245;145;69m%s\033[0m\n' "$*"; }
-ok() { printf '  \033[38;2;245;145;69m✓\033[0m %s\n' "$*"; }
-skip() { printf '  \033[2m· %s\033[0m\n' "$*"; }
+if [[ -n ${NO_COLOR:-} ]]; then
+  o() { printf '%s\n' "$*"; }
+  ok() { printf '  ✓ %s\n' "$*"; }
+  skip() { printf '  · %s\n' "$*"; }
+else
+  o() { printf '\033[38;2;245;145;69m%s\033[0m\n' "$*"; }
+  ok() { printf '  \033[38;2;245;145;69m✓\033[0m %s\n' "$*"; }
+  skip() { printf '  \033[2m· %s\033[0m\n' "$*"; }
+fi
 # EOF (no terminal / closed stdin) counts as No, so nothing changes unasked.
 ask() { $YES && return 0; local a; read -rp "  $1 [Y/n] " a || { echo; return 1; }; [[ -z $a || $a =~ ^[Yy] ]]; }
 # Default No, and --yes does not answer it: for steps that need sudo or change the system outside the theme.
