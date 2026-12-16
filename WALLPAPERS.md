@@ -27,7 +27,7 @@ The root [`backgrounds/` folder](backgrounds/) contains all nineteen wallpapers,
 - **Phantom:** [all stills and MP4s](.editions/phantom/backgrounds/) · [cool](.editions/phantom/heat-wallpapers/cool/) · [hot](.editions/phantom/heat-wallpapers/hot/)
 - **Lite:** [all stills and MP4s](.editions/lite/backgrounds/) · [cool](.editions/lite/heat-wallpapers/cool/) · [hot](.editions/lite/heat-wallpapers/hot/). Lite is the light edition, so its eight stills and one loop stay in its own folder and are not copied into the dark themes' shared `backgrounds/`.
 
-Orange also includes [Nozzle live](backgrounds/7-nozzle-live.mp4) and [Ember live](backgrounds/8-ember-live.mp4).
+Orange also includes [Nozzle live](backgrounds/7-nozzle-live.mp4) and [Ember live](backgrounds/8-ember-live.mp4), plus [Horizon live](backgrounds/9-horizon-live.mp4): three 8-second base live loops alongside the six 12-second edition signature loops. Use `afterburn live on|off|next` (from the subtle pack) to switch the current wallpaper to its live loop, return to its still, or step to the next live loop. Validation details and `verify.py --check`/`--write` usage are in the [artwork guide](docs/wallpapers/README.md); the recorded loop measurements live in [`docs/wallpapers/verification.json`](docs/wallpapers/verification.json).
 
 ## Install or update
 
