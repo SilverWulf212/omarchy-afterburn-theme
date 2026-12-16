@@ -1,21 +1,48 @@
 [
   {
-    "edition": "voltage",
-    "loop": "live-resonance.mp4",
-    "bytes": 4343281,
-    "median_frame_step": 0.1698,
-    "p95_frame_step": 0.2334,
-    "boundary_step": 0.408,
-    "quarter_loop_motion": 7.2924
+    "edition": "afterburn",
+    "loop": "7-nozzle-live.mp4",
+    "bytes": 1600020,
+    "median_frame_step": 0.1924,
+    "p95_frame_step": 0.2521,
+    "boundary_step": 0.422,
+    "quarter_loop_motion": 5.9325
   },
   {
-    "edition": "cyber",
-    "loop": "live-phosphor-path.mp4",
-    "bytes": 2720776,
-    "median_frame_step": 0.0961,
-    "p95_frame_step": 0.2075,
-    "boundary_step": 0.256,
-    "quarter_loop_motion": 5.9994
+    "edition": "afterburn",
+    "loop": "8-ember-live.mp4",
+    "bytes": 1283835,
+    "median_frame_step": 0.1579,
+    "p95_frame_step": 0.2011,
+    "boundary_step": 0.4093,
+    "quarter_loop_motion": 5.5581
+  },
+  {
+    "edition": "afterburn",
+    "loop": "9-horizon-live.mp4",
+    "bytes": 2238938,
+    "median_frame_step": 0.2524,
+    "p95_frame_step": 0.309,
+    "boundary_step": 0.5208,
+    "quarter_loop_motion": 4.1974
+  },
+  {
+    "edition": "redline",
+    "loop": "live-crimson-turbine.mp4",
+    "bytes": 2454483,
+    "median_frame_step": 0.0902,
+    "p95_frame_step": 0.1446,
+    "boundary_step": 0.2237,
+    "quarter_loop_motion": 3.5637
+  },
+  {
+    "edition": "lite",
+    "loop": "live-heat-shield.mp4",
+    "bytes": 4171347,
+    "median_frame_step": 0.0975,
+    "p95_frame_step": 0.2271,
+    "boundary_step": 0.3568,
+    "quarter_loop_motion": 6.5153
   },
   {
     "edition": "overdrive",
@@ -27,13 +54,22 @@
     "quarter_loop_motion": 4.5305
   },
   {
-    "edition": "redline",
-    "loop": "live-crimson-turbine.mp4",
-    "bytes": 2454483,
-    "median_frame_step": 0.0902,
-    "p95_frame_step": 0.1446,
-    "boundary_step": 0.2237,
-    "quarter_loop_motion": 3.5637
+    "edition": "cyber",
+    "loop": "live-phosphor-path.mp4",
+    "bytes": 2720776,
+    "median_frame_step": 0.0961,
+    "p95_frame_step": 0.2075,
+    "boundary_step": 0.256,
+    "quarter_loop_motion": 5.9994
+  },
+  {
+    "edition": "voltage",
+    "loop": "live-resonance.mp4",
+    "bytes": 4343281,
+    "median_frame_step": 0.1698,
+    "p95_frame_step": 0.2334,
+    "boundary_step": 0.408,
+    "quarter_loop_motion": 7.2924
   },
   {
     "edition": "phantom",
