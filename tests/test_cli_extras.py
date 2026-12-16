@@ -190,6 +190,32 @@ class NoColorTests(unittest.TestCase):
         self.assertIn("\x1b[38;2;245;145;69m", r.stdout)
 
 
+class SparkSettingTests(unittest.TestCase):
+    def setUp(self):
+        self.sb = Sandbox()
+        self.addCleanup(self.sb.cleanup)
+        (self.sb.home / ".local/state/omarchy/current/theme").mkdir(parents=True)
+
+    def conf(self):
+        return (self.sb.home / ".config/afterburn/afterburn.conf").read_text()
+
+    def test_set_accepts_the_sparks_fail_fx_and_saves_it(self):
+        r = self.sb.afterburn("set", "FAIL_FX", "sparks")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(self.conf(), r"(?m)^FAIL_FX=sparks\b")
+
+    def test_set_rejects_an_unknown_fail_fx_and_lists_sparks(self):
+        r = self.sb.afterburn("set", "FAIL_FX", "nebula")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("bad value for FAIL_FX", r.stderr)
+        self.assertIn("sparks", r.stderr)
+
+    def test_default_conf_and_usage_advertise_sparks(self):
+        self.assertEqual(self.sb.afterburn("get", "FAIL_FX").returncode, 0)
+        self.assertIn("sparks", self.conf())
+        self.assertIn("sparks", self.sb.afterburn("set", "FAIL_FX", "nope").stderr)
+
+
 class LiveWallpaperTests(unittest.TestCase):
     def setUp(self):
         self.sb = Sandbox()

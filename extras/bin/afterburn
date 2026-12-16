@@ -188,7 +188,7 @@ COOL_F=50
 HEAT_WALLPAPERS=yes  # swap wallpaper to the level's variant
 FULLSCREEN_QUIET=yes
 LAPTOP_MODE=auto     # auto|on|off
-FAIL_FX=random       # random|burn|cascade|dissolve|off
+FAIL_FX=random       # random|burn|cascade|dissolve|sparks|off
 EOF
   } > "$CONF"
 }
@@ -242,7 +242,7 @@ value_ok() {
     HOT_F|COOL_F)    re='^[0-9]{1,3}$';                      hint='whole degrees F' ;;
     HEAT_WALLPAPERS|FULLSCREEN_QUIET) re='^(yes|no)$';       hint='yes|no' ;;
     LAPTOP_MODE)     re='^(auto|on|off)$';                   hint='auto|on|off' ;;
-    FAIL_FX)         re='^(random|burn|cascade|dissolve|off)$'; hint='random|burn|cascade|dissolve|off' ;;
+    FAIL_FX)         re='^(random|burn|cascade|dissolve|sparks|off)$'; hint='random|burn|cascade|dissolve|sparks|off' ;;
     *) die "unknown key '$k'" ;;
   esac
   HINT=$hint
