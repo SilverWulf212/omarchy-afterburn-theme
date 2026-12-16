@@ -29,5 +29,5 @@ hl.config({
   },
 })
 
--- Subtle border turn: Hyprland's speed is deciseconds per loop (100 = 10 s).
-hl.animation({ leaf = "borderangle", enabled = true, speed = 100, bezier = "linear", style = "loop" })
+-- Subtle border turn: 50 = 5 s per loop (edition ROTATE=medium).
+hl.animation({ leaf = "borderangle", enabled = true, speed = 50, bezier = "linear", style = "loop" })

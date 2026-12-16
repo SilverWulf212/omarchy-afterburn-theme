@@ -252,7 +252,7 @@ The base theme's palette. Editions swap the orange for their own colour.
 | Ember | `#ff5a1f` |
 | Font | JetBrains Mono |
 
-Every edition's foreground and accent meet WCAG AA contrast (at least 4.5:1) against its background; Phantom's violet and Redline's red accents were adjusted to clear that bar without changing their character. The base and edition `hyprland.lua` files also animate the active border with a looping `borderangle` spin, so the ember border moves even before the subtle pack is installed; `ROTATE` and the quiet/saver modes control the generated glow turn on top of it.
+Every edition's foreground and accent meet WCAG AA contrast (at least 4.5:1) against its background; Phantom's violet and Redline's red accents were adjusted to clear that bar without changing their character. Base Afterburn and the turning editions (Cyber, Overdrive, Voltage) include their looping `borderangle` border spin directly in `hyprland.lua`, so the ember border moves even before the subtle pack is installed; Phantom, Redline and Lite keep their `ROTATE=off` defaults and ship a still border. The subtle pack's `ROTATE` setting and quiet/saver modes still control the generated glow turn on top of it.
 
 ## Wallpapers
 
