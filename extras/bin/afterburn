@@ -21,6 +21,33 @@
 # State:  ${XDG_STATE_HOME:-~/.local/state}/afterburn/  (level, quiet, saver, prev-cursor-fx, cursor-pre-quiet, weather.json)
 set -u
 
+# Resolve where this script really lives: normally ~/.local/bin/afterburn is a symlink into the theme.
+# `version` works before the theme is installed and without any Omarchy state.
+AB_SELF=${BASH_SOURCE[0]}
+if command -v readlink >/dev/null 2>&1; then
+  AB_SELF=$(readlink -f -- "$AB_SELF" 2>/dev/null || printf '%s\n' "$AB_SELF")
+fi
+AB_REPO=$(cd -- "$(dirname -- "$AB_SELF")/../.." 2>/dev/null && pwd) || AB_REPO=$(dirname -- "$(dirname -- "$AB_SELF")")
+
+cmd_version() {
+  local f v
+  for f in "$AB_REPO/VERSION" "$HOME/.config/omarchy/themes/afterburn/VERSION"; do
+    [[ -r $f ]] && break
+    f=
+  done
+  [[ -n $f ]] || { echo "afterburn: cannot find VERSION (looked beside $AB_REPO)" >&2; return 1; }
+  v=
+  IFS= read -r v < "$f" || true
+  v=${v#"${v%%[![:space:]]*}"}
+  v=${v%"${v##*[![:space:]]}"}
+  [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "afterburn: bad VERSION '$v' in $f" >&2; return 1; }
+  printf '%s\n' "$v"
+}
+
+case ${1:-} in
+  version|--version|-V) cmd_version; exit $? ;;
+esac
+
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/afterburn"
 CONF="$CONF_DIR/afterburn.conf"
 STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}"
