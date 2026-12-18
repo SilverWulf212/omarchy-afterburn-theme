@@ -84,6 +84,7 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     emulate -L zsh
     local pal=${XDG_STATE_HOME:-$HOME/.local/state}/afterburn/palette.env k v REPLY
     __afterburn_fail_mtime "$pal"
+    REPLY="$REPLY:${COLORTERM-}"
     [[ $REPLY == "$__AFTERBURN_PAL_MTIME" ]] && return 0
     __AFTERBURN_PAL_MTIME=$REPLY
     __afterburn_fail_color 255 196 138; __AFB_FLARE=$REPLY

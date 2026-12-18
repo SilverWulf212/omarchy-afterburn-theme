@@ -131,6 +131,15 @@ class FailFlashTests(unittest.TestCase):
         self.assertIn("\x1b[38;2;255;0;0m", tc)
         self.assertNotIn("38;5;", tc)
 
+    def test_changing_colorterm_recomputes_the_cached_palette(self):
+        sb = Sandbox()
+        self.addCleanup(sb.cleanup)
+        seen = interactive(sb, ["false\n", "unset COLORTERM\n", "false\n"], env_extra={"COLORTERM": "truecolor"})
+        self.assertIn("\x1b[38;2;", seen[1])
+        self.assertNotIn("\x1b[38;5;", seen[1])
+        self.assertIn("\x1b[38;5;", seen[3])
+        self.assertNotIn("\x1b[38;2;", seen[3])
+
     def test_fail_fx_sparks_plays_ember_sparks(self):
         out = self.play_output("sparks", env_extra={"COLORTERM": "truecolor"})
         self.assertIn("\x1b[2K", out)

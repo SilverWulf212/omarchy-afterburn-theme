@@ -75,11 +75,12 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
 
   # Colours of the active Afterburn theme or edition, written by the theme-set hook to
   # ${XDG_STATE_HOME:-~/.local/state}/afterburn/palette.env (FLARE=, EMBER=, RUST=, ASH= as 6-digit hex).
-  # Re-read only when the file's mtime changes; no file means the base colours.
+  # Re-read when the file's mtime or the terminal's colour mode changes; no file means the base colours.
   __afterburn_fail_load_palette() {
     local pal=${XDG_STATE_HOME:-$HOME/.local/state}/afterburn/palette.env
     local mtime k v
     mtime=$(stat -c %Y -- "$pal" 2>/dev/null) || mtime=missing
+    mtime="$mtime:${COLORTERM-}"
     [[ $mtime == "$__AFTERBURN_PAL_MTIME" ]] && return 0
     __AFTERBURN_PAL_MTIME=$mtime
     __afterburn_fail_color 255 196 138; __AFB_FLARE=$REPLY
