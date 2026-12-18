@@ -73,6 +73,18 @@ class PaletteContrastTests(unittest.TestCase):
                     self.assertRegex(palette[key], r"^#[0-9a-fA-F]{6}$")
 
 
+class PaletteConsistencyTests(unittest.TestCase):
+    def test_lua_and_border_stops_use_the_same_accent_as_colors_toml(self):
+        for path in palette_files():
+            palette = read_palette(path)
+            accent = palette["accent"].lstrip("#")
+            lua = (path.parent / "hyprland.lua").read_text()
+            with self.subTest(edition=path.parent.name or "base"):
+                self.assertIn(f"rgba({accent}ee)", palette["hyprland_active_border"])
+                self.assertIn(f"rgba({accent}ee)", lua)
+                self.assertIn(f"rgba({accent}55)", lua)
+
+
 class BorderMotionTests(unittest.TestCase):
     def test_base_hyprland_and_glow_enable_the_slow_border_loop(self):
         expected = 'hl.animation({ leaf = "borderangle", enabled = true, speed = 100, bezier = "linear", style = "loop" })'

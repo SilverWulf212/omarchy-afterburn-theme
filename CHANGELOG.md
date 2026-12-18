@@ -5,7 +5,8 @@ Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is th
 ## 2.0.9 — 2026-12-15
 
 ### Added
-- **Live wallpaper control.** `afterburn live on|off|next` switches the current wallpaper to its live loop, returns to the matching still, or steps to the next live loop.
+- **Glow applied automatically on install.** `extras/install.sh` writes and reloads the active theme's generated `hyprland.lua` before returning (via `afterburn apply` when the subtle pack is installed, or the shared glow renderer when it is skipped), instead of relying on Omarchy running the theme-set hook synchronously. The theme-set hook's no-CLI fallback now uses the same renderer, so edition `ROTATE`/`DIM`/`GLOW_RANGE` defaults and quiet/saver state apply even without the CLI.
+- **Live wallpaper control.** `afterburn live on|off|next` switches the current wallpaper to its live loop, returns to the matching still, or steps to the next live loop. It accepts every video format Omarchy's wallpaper engine does (`.mp4`, `.m4v`, `.mov`, `.webm`, `.mkv`, `.avi`) and serialises with the other state-changing `afterburn` commands.
 - **Version command.** `afterburn version`, `afterburn --version` and `afterburn -V` print the installed version from the repository's `VERSION` file.
 - **Shell completion.** `afterburn completion bash` and `afterburn completion zsh` print completion scripts for the CLI.
 - **`NO_COLOR` support.** Setting `NO_COLOR` disables ANSI colour in the `afterburn` CLI and `extras/install.sh` output.

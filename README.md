@@ -13,11 +13,11 @@ omarchy theme install https://github.com/silverwulf212/omarchy-afterburn-theme &
 > [!IMPORTANT]
 > **This replaces your default terminal with Ghostty** and installs third-party software. See [What the full stack changes](#what-the-full-stack-changes) before you run it.
 
-The second half shows a summary of what it will change, then asks before every optional step. Two things come with the first "Continue?" and are not asked again: the theme-set hook that restores the glow, and a final `omarchy theme set`.
+The second half shows a summary of what it will change, then asks before every optional step. Two things come with the first "Continue?" and are not asked again: the window glow (applied as `install.sh` finishes, with the theme-set hook to keep it on theme switches), and a final `omarchy theme set`.
 
 1. **Ghostty**: installs it and makes it your default terminal, if needed
 2. **cursor-fx**: animated Ghostty cursors. Afterburn uses *embers*: typing kicks up glowing embers that rise and cool. Each [colour edition](#editions) picks its own effect. The installer also offers a bash hook, so the effect plays on Enter too (see [Enter effects](#enter-effects))
-3. **Glow**: the orange halo around the focused window
+3. **Glow**: the orange halo around the focused window. It is applied automatically during install, even if you skip the subtle pack, so the theme glows as soon as the installer finishes.
 4. **Subtle pack** (optional): a slow-turning border, dimmed background windows, heat levels, quiet fullscreen, battery saver, a red prompt with a fail flash, and the `afterburn` command. See [Subtle pack](#subtle-pack)
 5. **Lock screen** (optional, asked separately): embers on the lock screen. See [Lock screen](#lock-screen)
 6. **Colour editions** (optional, asked separately): Voltage, Cyber, Overdrive, Redline and Phantom, the same theme in other colours, and Lite, the light one. See [Editions](#editions)
@@ -31,7 +31,7 @@ Add `--yes` to answer yes to every question. Two exceptions: `--yes` never chang
 omarchy theme install https://github.com/silverwulf212/omarchy-afterburn-theme
 ```
 
-You get the colors, the ember-gradient borders, the wallpapers and the icons. The glow and the cursors need the extras, because Omarchy doesn't run code from a theme by itself.
+You get the colors, the ember-gradient borders, the wallpapers and the icons. The glow and the cursors need the extras, because Omarchy doesn't run code from a theme by itself; `extras/install.sh` applies the glow automatically when it finishes.
 
 ## Requirements
 

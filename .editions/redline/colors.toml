@@ -23,7 +23,7 @@ yellow = "#f3ca3e"
 orange = "#db0015"
 green = "#8ee07a"
 cyan = "#c0716a"
-blue = "#e80c1f"
+blue = "#f30d21"
 magenta = "#c678dd"
 brown = "#5f111a"
 
@@ -34,7 +34,7 @@ bright_cyan = "#dd8981"
 bright_blue = "#ff1b2e"
 bright_magenta = "#dd9aee"
 
-hyprland_active_border = "rgba(e80c1fee) rgba(df0038ee) rgba(ff3437ee) 45deg"
+hyprland_active_border = "rgba(f30d21ee) rgba(df0038ee) rgba(ff3437ee) 45deg"
 hyprland_inactive_border = "rgba(2b2a28aa)"
 
 # Read by the Afterburn extras: middle stop of the cool heat level.

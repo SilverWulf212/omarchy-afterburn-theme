@@ -437,6 +437,22 @@ fi
 
 CHANGED+=("theme set to $FINAL_THEME")
 omarchy theme set "$FINAL_THEME" >/dev/null
+# Make the glow live before returning, without relying on Omarchy running the theme-set hook synchronously
+# (non-interactive installs run it detached). With the subtle pack, our CLI applies the conf and edition
+# settings; without it, the shared renderer writes the same glow file in the active theme's colours.
+GLOW_OK=0
+if [[ -x $BIN/afterburn && $(readlink -f -- "$BIN/afterburn") == "$(readlink -f -- "$HERE/bin/afterburn")" ]]; then
+  "$BIN/afterburn" apply >/dev/null 2>&1 && GLOW_OK=1
+fi
+if (( ! GLOW_OK )) && ab_write_current_glow "$FINAL_THEME" "$HERE/hyprland-glow.lua" >/dev/null 2>&1; then
+  hyprctl reload >/dev/null 2>&1 || true
+  GLOW_OK=1
+fi
+if (( GLOW_OK )); then
+  ok "glow applied"
+else
+  skip "glow: could not apply now; switch theme once or run: afterburn apply"
+fi
 if command -v cursor-fx >/dev/null; then
   echo; o "  ❯ $FINAL_THEME is live. Open a new Ghostty window (Super + Return) and type."; echo
 else

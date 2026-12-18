@@ -107,11 +107,14 @@ if ab_is_afterburn "$THEME"; then
   if [[ -n $AFTERBURN ]]; then
     "$AFTERBURN" apply >/dev/null 2>&1 || true
   elif [[ -f $EXTRAS/hyprland-glow.lua && -d $CURRENT ]]; then
-    # No CLI: the plain glow, recoloured for an edition the same way `afterburn apply` does.
-    if declare -F ab_load_palette >/dev/null; then
-      ab_recolor_glow "$EXTRAS/hyprland-glow.lua" > "$CURRENT/hyprland.lua"
+    # No CLI: generate the same glow file `afterburn apply` writes, with the active edition's colours,
+    # ROTATE/DIM/GLOW_RANGE defaults and quiet/saver state.
+    if declare -F ab_write_current_glow >/dev/null; then
+      ab_write_current_glow "$THEME" "$EXTRAS/hyprland-glow.lua" "$CURRENT" >/dev/null 2>&1 || true
+    elif declare -F ab_load_palette >/dev/null; then
+      ab_recolor_glow "$EXTRAS/hyprland-glow.lua" > "$CURRENT/hyprland.lua" || true
     else
-      cp "$EXTRAS/hyprland-glow.lua" "$CURRENT/hyprland.lua"
+      cp "$EXTRAS/hyprland-glow.lua" "$CURRENT/hyprland.lua" || true
     fi
     hyprctl reload >/dev/null 2>&1 || true
   fi

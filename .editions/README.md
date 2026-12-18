@@ -15,8 +15,8 @@ Lite is the light edition: ink on warm paper instead of light on black. Its pale
 | voltage | #45e6f5 | Restless, clever, always a little charged. | alert, crackling | Live wire on black glass. |
 | cyber | #54f545 | 3 AM hacker, quiet control. | focus, flow, old-terminal comfort | Acid green. The grid is listening. |
 | overdrive | #f545c9 | Showoff on a neon highway at night. | fun, speed, nostalgia | Midnight highway. Magenta past the limiter. |
-| redline | #e80c1f | Dangerous, disciplined, engine at the limit. | tension, adrenaline | Blood red at the limiter. Hold it. |
-| phantom | #9d45f5 | The quiet one, barely there. | calm, mystery, stealth | Here, then gone. |
+| redline | #f30d21 | Dangerous, disciplined, engine at the limit. | tension, adrenaline | Blood red at the limiter. Hold it. |
+| phantom | #a14cf5 | The quiet one, barely there. | calm, mystery, stealth | Here, then gone. |
 | lite (light) | #c2410c on #f5efe4 | Calm, exact, daylight-clear: ink instead of glow. | clarity, warm paper | The same fire, printed on paper. |
 
 ## How they move
