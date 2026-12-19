@@ -42,6 +42,9 @@ class EditionsCommandTests(unittest.TestCase):
         self.assertTrue(by["afterburn"]["installed"])   # sandbox links the base theme into themes/
         self.assertTrue(by["afterburn-cyber"]["installed"])
         self.assertEqual(by["afterburn"]["accent"], "#f59145")
+        self.assertEqual(by["afterburn"]["cursor_fx"], "embers")
+        self.assertEqual(by["afterburn"]["rotate"], "slow")
+        self.assertEqual(by["afterburn"]["ember_style"], "rise")
 
     def test_editions_rejects_unknown_option(self):
         r = self.sb.afterburn("editions", "--bogus")

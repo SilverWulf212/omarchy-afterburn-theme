@@ -886,6 +886,8 @@ cmd_editions() {
     rot=$(sed -nE 's/^[[:space:]]*ROTATE=([a-z]+).*/\1/p' "$conf" 2>/dev/null | head -n1)
     style=$(sed -nE 's/^[[:space:]]*EMBER_STYLE=([a-z]+).*/\1/p' "$conf" 2>/dev/null | head -n1)
     tagline=$(sed -nE 's/^[[:space:]]*TAGLINE="([^"]*)".*/\1/p' "$conf" 2>/dev/null | head -n1)
+    # The base theme has no edition.conf: its built-in defaults are embers/slow/rise.
+    fx=${fx:-embers}; rot=${rot:-slow}; style=${style:-rise}
     [[ $n == afterburn && -z $tagline ]] && tagline="Ember orange. The original burn."
     installed=no; [[ -d $dir ]] && installed=yes
     active=no; [[ $n == "$current" ]] && active=yes
