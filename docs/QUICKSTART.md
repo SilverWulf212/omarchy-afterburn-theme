@@ -53,7 +53,7 @@ It restores your previous cursor effect, terminal, font, prompt and lock screen,
 ## Learn more
 
 - [Wallpaper gallery](wallpapers/GALLERY.md) — every still and live loop in `backgrounds/`.
-- [End-to-end tests](E2E.md) — the ten real-install journeys and how to run them.
+- [End-to-end tests](E2E.md) — the twenty real-install journeys and how to run them.
 - [Performance](performance.md) — budgets and measurements.
 - [Repository README](../README.md) — full settings, editions, lock screen and wallpaper details.
 - [All wallpapers](../WALLPAPERS.md) — editions, sources and build notes.

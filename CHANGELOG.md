@@ -2,6 +2,33 @@
 
 Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is the current release.
 
+## 3.0.0 — 2026-12-19
+
+### Added
+- **`afterburn editions [--json]`** lists the base theme and all six editions with accent, cursor effect, rotation, ember style, tagline, installed state and active marker. JSON output is one object `{editions, active}`; unknown flags fail with usage. Bash and zsh completions and `afterburn help` cover the command.
+- **Reduced motion (`MOTION=reduced`)**. Off by default (`MOTION=full`). It disables border spin in the generated Lua, holds the cursor effect off while saving your own effect for when you leave Afterburn, and silences the bash/zsh fail flash. `afterburn set MOTION reduced|full` applies it live; `afterburn status` reports it.
+- **Edition preview cards** for Afterburn and all six editions: generated 1600×900 PNGs in `previews/`, a machine-readable manifest, `previews/README.md`, and `tools/make-previews.py --check`. `preview.png` is refreshed from the Afterburn card.
+- **Twenty hermetic E2E journeys** in `tests/e2e/`, documented in `docs/E2E.md`, run as their own CI step. They cover install, reinstall, upgrade from the previous release, theme round trips, all editions, live wallpapers, reduced motion, state transitions, lock screen, missing tools, interrupted install, blocked subtle pack, double uninstall/reinstall, doctor read-only checks and uninstall byte-for-byte snapshots.
+- **Performance budgets**: `tools/bench_theme.py` (`--json`, `--check`, `--write-baseline`), `tools/perf_budgets.json`, `docs/perf_baseline.json`, `docs/performance.md` and a CI step.
+- **Wallpaper gallery**: generated `docs/wallpapers/GALLERY.md` covering all 19 background files, with `tools/wallpapers/make-gallery.py --check` in CI. `tools/wallpapers/verify.py --json` returns one `{ok, count, loops}` object.
+- **60-second quickstart** (`docs/QUICKSTART.md`) linked from the top of the README, plus `docs/E2E.md`, `docs/performance.md`, `previews/README.md` and the generated gallery.
+- **v3 objective scorer** `tools/score_theme_v3.py`: ten pillars × ten frozen checks, `--json`, and hard gates for unit tests, E2E, docs and wallpaper verification.
+
+### Changed
+- `afterburn help`, `--help` and `-h` now work before the theme is installed, like `version` and `completion`.
+- The README opens with a New here? quickstart callout and a preview gallery showing the base card and all six editions.
+- Version bumped to **3.0.0**.
+
+### Fixed
+- Version unit tests now read `VERSION` instead of hardcoding 2.0.9.
+- `afterburn editions` plain output stays plain (no ANSI), keeping pipelines and `NO_COLOR` predictable; an attempted ANSI swatch change was rejected and reverted.
+
+### Validation
+- `python3 -m unittest discover -s tests` — 393 tests, 13 skipped locally (zsh is not installed here; CI installs zsh).
+- `python3 -m unittest discover -s tests/e2e -p 'test_*.py'` — 20 tests OK.
+- `python3 tools/score_theme_v3.py . --gates` — **100/100**, all hard gates pass.
+- `python3 tools/check-docs.py`, `tools/wallpapers/verify.py --check`, `tools/wallpapers/verify.py --json --check`, `tools/make-previews.py --check`, `tools/wallpapers/make-gallery.py --check`, `tools/bench_theme.py --check` — pass.
+
 ## 2.0.9 — 2026-12-15
 
 ### Added

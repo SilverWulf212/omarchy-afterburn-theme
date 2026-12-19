@@ -208,7 +208,7 @@ class Scorer:
         t = self.read("tests/e2e/test_e2e.py")
         n = len(re.findall(r"^\s+def test_", t, re.M))
         self.add(p, "e2e-file", bool(t))
-        self.add(p, "e2e-ten", n == 10, f"{n} tests")
+        self.add(p, "e2e-twenty", n >= 20, f"{n} tests")
         self.add(p, "e2e-harness", self.exists("tests/e2e/harness.py"))
         self.add(p, "e2e-doc", self.exists("docs/E2E.md") and "tests/e2e" in self.read("docs/E2E.md"))
         wf = self.read(".github/workflows/test.yml")
