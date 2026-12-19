@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the upgrade E2E checks out the pinned 2.0.8 commit
       - name: Install shell, Lua and ffmpeg dependencies
         run: |
           sudo apt-get update -qq
