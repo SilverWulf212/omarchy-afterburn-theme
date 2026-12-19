@@ -130,9 +130,14 @@ EOF
   esac
 }
 
+usage() {
+  sed -n '2,/^set -u$/{ /^set -u$/d; s/^# \{0,1\}//; p; }' "$0"
+}
+
 case ${1:-} in
   version|--version|-V) cmd_version; exit $? ;;
   completion) cmd_completion "${2:-}"; exit $? ;;
+  help|-h|--help) usage; exit 0 ;;
 esac
 
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/afterburn"
@@ -164,10 +169,6 @@ declare -A DEFAULT=([HEAT_SOURCE]=time [EVENING_HOURS]=19-07 [ZIP]="" [LAT]="" [
                     [HOT_F]=90 [COOL_F]=50 [HEAT_WALLPAPERS]=yes [FULLSCREEN_QUIET]=yes [LAPTOP_MODE]=auto [FAIL_FX]=random [MOTION]=full)
 
 die() { echo "afterburn: $*" >&2; exit 1; }
-
-usage() {
-  sed -n '2,/^set -u$/{ /^set -u$/d; s/^# \{0,1\}//; p; }' "$0"
-}
 
 write_default_conf() {
   mkdir -p "$CONF_DIR"

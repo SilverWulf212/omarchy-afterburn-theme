@@ -410,6 +410,249 @@ class E2E(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (d.home / ".config/omarchy/themes").glob("afterburn-*")),
                          ["afterburn-cyber"])
 
+    # 11 ----------------------------------------------------------------------------------------
+    def test_11_editions_cli_follows_active_theme_and_completion(self):
+        self.install()
+        d = self.d
+        d.run(["omarchy", "theme", "set", "afterburn-cyber"])
+        r = d.cli("editions")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        active = [l for l in r.stdout.splitlines() if l.lstrip().startswith("●")]
+        self.assertEqual(len(active), 1, r.stdout)
+        self.assertIn("afterburn-cyber", active[0])
+        data = json.loads(d.cli("editions", "--json").stdout)
+        self.assertEqual(data["active"], "afterburn-cyber")
+        self.assertEqual(len(data["editions"]), 7)
+        self.assertEqual({e["name"] for e in data["editions"] if e["active"]}, {"afterburn-cyber"})
+        d.run(["omarchy", "theme", "set", "afterburn-voltage"])
+        data = json.loads(d.cli("editions", "--json").stdout)
+        self.assertEqual(data["active"], "afterburn-voltage")
+        self.assertEqual({e["name"] for e in data["editions"] if e["active"]}, {"afterburn-voltage"})
+        by = {e["name"]: e for e in data["editions"]}
+        self.assertEqual(by["afterburn-voltage"]["cursor_fx"], "lightning")
+        self.assertEqual(by["afterburn-voltage"]["accent"], "#45e6f5")
+        self.assertNotEqual(d.cli("editions", "--bogus").returncode, 0)
+        comp = d.cli("completion", "bash").stdout
+        self.assertIn("editions", comp)
+        self.assertIn("--json", comp)
+        comp_file = d.home / "afterburn-completion.bash"
+        comp_file.write_text(comp)
+        self.assertEqual(d.run(["/bin/bash", "-n", str(comp_file)]).returncode, 0)
+        if ZSH:
+            zf = d.home / "afterburn-completion.zsh"
+            zf.write_text(d.cli("completion", "zsh").stdout)
+            self.assertEqual(subprocess.run([ZSH, "-n", str(zf)], capture_output=True).returncode, 0)
+
+    # 12 ----------------------------------------------------------------------------------------
+    def test_12_set_unset_validation_and_reinstall_persistence(self):
+        self.install()
+        d = self.d
+        d.run(["omarchy", "theme", "set", "afterburn-cyber"])
+        r = d.cli("set", "FAIL_FX", "sparks")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(d.cli("get", "FAIL_FX").stdout.strip(), "sparks")
+        conf = d.home / ".config/afterburn/afterburn.conf"
+        before_bad = conf.read_bytes()
+        bad = d.cli("set", "FAIL_FX", "laser")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("allowed", bad.stderr)
+        self.assertEqual(conf.read_bytes(), before_bad, "rejected value modified the conf")
+        self.assertEqual(d.cli("set", "MOTION", "reduced").returncode, 0)
+        self.assertIn("motion-reduced", (d.home / ".local/state/omarchy/current/theme/hyprland.lua").read_text())
+        self.assertIn("motion:   reduced", d.cli("status").stdout)
+        self.assertEqual(d.cli("set", "MOTION", "full").returncode, 0)
+        self.assertEqual(ghostty_effect(d.ghostty), "cyber")
+        self.assertEqual(d.cli("set", "ROTATE", "fast").returncode, 0)
+        self.assertEqual(d.cli("get", "ROTATE").stdout.split()[0], "fast")
+        r = d.cli("unset", "ROTATE")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("slow", r.stdout)
+        self.assertEqual(d.cli("get", "ROTATE").stdout.split()[0], "slow")
+        self.install()
+        self.assertEqual(d.cli("get", "FAIL_FX").stdout.strip(), "sparks")
+        self.assertEqual(len(rc_lines(d.home / ".bashrc")), 2)
+        self.assertEqual(len(rc_lines(d.home / ".zshrc")), 1)
+
+    # 13 ----------------------------------------------------------------------------------------
+    def test_13_live_next_cycles_base_loops_and_returns_to_still(self):
+        self.install()
+        d = self.d
+        d.run(["omarchy", "theme", "set", "afterburn"])
+        d.calls.write_text("")
+        r = d.cli("live", "next")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("live: next (7-nozzle-live.mp4)", r.stdout)
+        self.assertIn("live: next (8-ember-live.mp4)", d.cli("live", "next").stdout)
+        self.assertIn("live: next (9-horizon-live.mp4)", d.cli("live", "next").stdout)
+        self.assertIn("live: next (cyber-phosphor-path-live.mp4)", d.cli("live", "next").stdout)
+        d.calls.write_text("")
+        r = d.cli("live", "on")
+        self.assertIn("already live", r.stdout)
+        self.assertEqual(d.call_lines("omarchy-theme-bg-set "), [])
+        r = d.cli("live", "off")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("live: off (cyber-phosphor-path.jpg)", r.stdout)
+        self.assertEqual(os.path.basename(os.path.realpath(
+            d.home / ".local/state/omarchy/current/background")), "cyber-phosphor-path.jpg")
+        self.assertIn("already on a still", d.cli("live", "off").stdout)
+        self.assertEqual(os.path.basename(os.path.realpath(
+            d.home / ".local/state/omarchy/current/background")), "cyber-phosphor-path.jpg")
+
+    # 14 ----------------------------------------------------------------------------------------
+    def test_14_doctor_reports_state_without_changing_anything(self):
+        self.install()
+        d = self.d
+        d.run(["omarchy", "theme", "set", "afterburn"])
+        before = d.snapshot()
+        r = d.cli("doctor", STUB_CONFIGERRORS="error: test config problem\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        out = r.stdout
+        self.assertIn("theme:      afterburn (an Afterburn theme)", out)
+        self.assertIn("watcher:", out)
+        self.assertIn("cursor-fx:  installed", out)
+        self.assertIn("ghostty:    installed", out)
+        self.assertIn("hook copy:", out)
+        self.assertIn("unit copy:", out)
+        self.assertIn("lock:", out)
+        self.assertIn("hyprland config errors: 1", out)
+        self.assertEqual(d.snapshot(), before, "afterburn doctor wrote to HOME")
+        r = d.cli("status")
+        self.assertEqual(r.returncode, 0)
+        for needle in ("theme:", "level:", "quiet:", "saver:", "cursor:", "motion:", "config:"):
+            self.assertIn(needle, r.stdout)
+
+    # 15 ----------------------------------------------------------------------------------------
+    def test_15_completions_load_in_real_shells(self):
+        self.install()
+        d = self.d
+        comp = d.home / "afterburn.completion.bash"
+        comp.write_text(d.cli("completion", "bash").stdout)
+        script = (f'source "{comp}"; COMP_WORDS=(afterburn ed); COMP_CWORD=1; _afterburn; '
+                  'printf "%s\\n" "${COMPREPLY[@]}"')
+        r = d.run(["/bin/bash", "-c", script])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("editions", r.stdout.split())
+        script = (f'source "{comp}"; COMP_WORDS=(afterburn editions --); COMP_CWORD=2; _afterburn; '
+                  'printf "%s\\n" "${COMPREPLY[@]}"')
+        r = d.run(["/bin/bash", "-c", script])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("--json", r.stdout.split())
+        if not ZSH:
+            return
+        zf = d.home / "afterburn.completion.zsh"
+        zf.write_text(d.cli("completion", "zsh").stdout)
+        r = subprocess.run([ZSH, "-n", str(zf)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(zf.read_text().startswith("#compdef afterburn\n"))
+
+    # 16 ----------------------------------------------------------------------------------------
+    def test_16_savepoints_migrate_and_survive_uninstall(self):
+        d = self.d
+        old = d.home / "ghostty-savepoints"
+        (old / "2026-01-01-before-install").mkdir(parents=True)
+        (old / "2026-01-01-before-install" / "config").write_text("old ghostty config\n")
+        (old / "my-own-notes.txt").write_text("not a savepoint\n")
+        self.install()
+        dest = d.state_dir / "ghostty-savepoints" / "2026-01-01-before-install" / "config"
+        self.assertEqual(dest.read_text(), "old ghostty config\n")
+        self.assertEqual((old / "my-own-notes.txt").read_text(), "not a savepoint\n")
+        self.assertFalse((old / "2026-01-01-before-install").exists())
+        r = d.uninstall("--keep-cursor-fx")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(dest.is_file(), "uninstall deleted the migrated savepoint")
+        self.assertIn("kept your Ghostty config backups", r.stdout)
+        self.assertEqual((old / "my-own-notes.txt").read_text(), "not a savepoint\n")
+
+    # 17 ----------------------------------------------------------------------------------------
+    def test_17_missing_optional_tools_fail_cleanly(self):
+        self.install()
+        d = self.d
+        d.run(["omarchy", "theme", "set", "afterburn"])
+        (d.bin / "jq").unlink()
+        r = d.cli("editions")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("afterburn-voltage", r.stdout)
+        r = d.cli("editions", "--json")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("jq is required", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(d.cli("status").returncode, 0)
+        (d.bin / "omarchy-theme-bg-set").unlink()
+        before = os.path.realpath(d.home / ".local/state/omarchy/current/background")
+        r = d.cli("live", "next")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("omarchy-theme-bg-set not found", r.stderr)
+        self.assertEqual(os.path.realpath(d.home / ".local/state/omarchy/current/background"), before)
+
+    # 18 ----------------------------------------------------------------------------------------
+    def test_18_subtle_pack_blocked_by_foreign_binary_still_glows(self):
+        d = self.d
+        foreign = d.home / ".local/bin/afterburn"
+        foreign.parent.mkdir(parents=True)
+        foreign.write_text("#!/bin/bash\necho foreign-afterburn\n")
+        foreign.chmod(0o755)
+        r = self.install()
+        self.assertIn("subtle pack was skipped", r.stdout)
+        self.assertIn("glow applied", r.stdout)
+        self.assertEqual(foreign.read_text(), "#!/bin/bash\necho foreign-afterburn\n", "foreign binary overwritten")
+        self.assertFalse((d.home / ".config/afterburn/afterburn.conf").exists())
+        self.assertFalse((d.home / ".config/systemd/user/afterburn-watch.service").exists())
+        self.assertTrue(d.hook.is_file())
+        lua = d.home / ".local/state/omarchy/current/theme/hyprland.lua"
+        self.assertIn("generated by 'afterburn apply'", lua.read_text())
+        lua_ok(self, lua)
+        self.assertEqual(ghostty_effect(d.ghostty), "embers")
+        d.run(["omarchy", "theme", "set", "afterburn-redline"])
+        self.assertIn("f30d21", (d.home / ".local/state/omarchy/current/theme/hyprland.lua").read_text().lower())
+        self.assertEqual(ghostty_effect(d.ghostty), "katana")
+        self.assertEqual(foreign.read_text(), "#!/bin/bash\necho foreign-afterburn\n")
+
+    # 19 ----------------------------------------------------------------------------------------
+    def test_19_uninstall_twice_then_reinstall(self):
+        self.install()
+        d = self.d
+        d.write_state_text(d.home / "notes.txt", "keep me\n")
+        r1 = d.uninstall("--keep-cursor-fx")
+        self.assertEqual(r1.returncode, 0, r1.stdout + r1.stderr)
+        r2 = d.uninstall("--keep-cursor-fx")
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        self.assertEqual((d.home / "notes.txt").read_text(), "keep me\n")
+        self.assertEqual(len(rc_lines(d.home / ".bashrc")), 0)
+        self.assertEqual(len(rc_lines(d.home / ".zshrc")), 0)
+        self.assertEqual(d.enabled_locks(), ["omarchy.lock"])
+        self.install()
+        self.assertEqual(len(rc_lines(d.home / ".bashrc")), 2)
+        self.assertEqual(len(rc_lines(d.home / ".zshrc")), 1)
+        self.assertEqual(len(list((d.home / ".config/omarchy/themes").glob("afterburn-*"))), 6)
+        self.assertEqual(d.enabled_locks(), ["afterburn.lock"])
+        self.assertEqual(ghostty_effect(d.ghostty), "embers")
+        self.assertEqual(d.cli("status").returncode, 0)
+        self.assertEqual((d.home / "notes.txt").read_text(), "keep me\n")
+
+    # 20 ----------------------------------------------------------------------------------------
+    def test_20_cli_works_without_an_installed_theme(self):
+        self.install()
+        d = self.d
+        blank = d.root / "blank-home"
+        blank.mkdir()
+        env = d.env(HOME=str(blank), XDG_CONFIG_HOME=str(blank / ".config"),
+                    XDG_STATE_HOME=str(blank / ".local/state"), XDG_DATA_HOME=str(blank / ".local/share"))
+        bin_path = str(d.theme / "extras/bin/afterburn")
+        r = subprocess.run([bin_path, "version"], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), (d.theme / "VERSION").read_text().strip())
+        r = subprocess.run([bin_path, "help"], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("afterburn editions", r.stdout)
+        r = subprocess.run([bin_path, "completion", "bash"], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("editions", r.stdout)
+        r = subprocess.run([bin_path, "editions"], env=env, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("missing", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(list(blank.rglob("*")), [], "read-only commands wrote into a blank HOME")
+
 
 def pty_run(d, argv, keys, extra_env=None, wrapper_setup=None):
     """Run an interactive shell in a pty, feed keys after the first prompt, return all output."""
