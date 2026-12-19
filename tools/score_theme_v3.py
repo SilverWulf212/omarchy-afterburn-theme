@@ -74,8 +74,8 @@ class Scorer:
         from PIL import Image
         p = "visual"
         editions = ["afterburn", *EDITION_FX]
-        for e in editions:
-            self.add(p, f"preview:{e}", self.exists(f"previews/{e}.png"))
+        self.add(p, "previews-complete", all(self.exists(f"previews/{e}.png") for e in editions),
+                 f"{sum(self.exists(f'previews/{e}.png') for e in editions)}/7")
         dims_ok = True
         detail = ""
         for e in editions:
