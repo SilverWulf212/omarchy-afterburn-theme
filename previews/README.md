@@ -8,8 +8,9 @@ style and mood in its `edition.conf`. The simulated terminal window is illustrat
 with Pillow and JetBrains Mono; it is not a screenshot of a live session.
 
 The manifest `previews.json` records each card's edition name, exact accent from `colors.toml`, tagline
-and wallpaper source. The repository hero `preview.png` is a byte-for-byte copy of
-`previews/afterburn.png`.
+and wallpaper source. The repository root `preview.png` is the native theme-selector thumbnail (a
+1200px render of the default wallpaper, checked by `tools/wallpapers/selector-previews.py`); it is
+not replaced by these showcase cards. Use `previews/afterburn.png` as the README hero card.
 
 ## Rebuild
 
@@ -20,6 +21,6 @@ python3 tools/make-previews.py
 python3 tools/make-previews.py --check
 ```
 
-`--check` verifies that all seven cards, `previews.json` and the `preview.png` copy exist, that every
-card is at least 1200×675, that manifest accents match each `colors.toml`, and that the hero copy is
-identical. It writes nothing and exits 0 only when everything passes.
+`--check` verifies that all seven cards and `previews.json` exist, that every card is at least
+1200×675, that manifest accents match each `colors.toml`, and that the root selector `preview.png` is
+still present at 1200px wide. It writes nothing and exits 0 only when everything passes.

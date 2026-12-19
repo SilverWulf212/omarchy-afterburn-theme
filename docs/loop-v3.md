@@ -4,7 +4,11 @@ The v3 scorer (`tools/score_theme_v3.py`) has ten pillars × ten checks = 100 po
 and calibrated against the 2.0.9 baseline before the improvement work. Baseline under the original
 freeze (**sha256 888f65fa58e16f56**) was **10/100**. After the user asked for 20 E2E validations
 mid-loop, the E2E count check changed from exactly ten to at least twenty (amended freeze
-**sha256 aa20c7e90b486781**); the baseline is still **10/100** under the amended rubric.
+**sha256 aa20c7e90b486781**); the baseline is still **10/100** under the amended rubric. A later
+calibration fix (freeze **sha256 c1298bdda9307f1f**) replaced the flawed `hero-refreshed` check
+(which required root `preview.png` to equal the showcase card) with `selector-preview-intact`:
+root `preview.png` must remain the 1200px selector thumbnail matching the default wallpaper. That
+fix came from CI catching `test_selector_previews` after the loop; the baseline remains **10/100**.
 
 Workers can edit product code, tests and docs, but not the scorer. Every kept change had to pass
 the hard gates: the unit suite, the E2E suite, `tools/check-docs.py` and `verify.py --check`.
@@ -24,6 +28,7 @@ never committed.
 | 7 | integrator | Add ANSI truecolor swatches to plain `afterburn editions` output | 95 → 95/100 (no gain) | `test_editions_plain_lists_all_six_with_active_marker` failed (ESC bytes in plain output) | **revert** |
 | 8 | integrator | Expand E2E from ten to twenty journeys; make `help` work without an installed theme; fix version tests to read `VERSION`; amend scorer E2E check to ≥20 | 95/100 under amended rubric | 20/20 E2E pass, unit tests fixed | keep |
 | 9 | integrator | CHANGELOG 3.0.0 and this ledger | 95 → 100/100 | full gates + scorer | keep |
+| 10 | integrator | Keep root `preview.png` as the 1200px selector thumbnail; showcase card stays `previews/afterburn.png`; selector tool falls back to ImageMagick 6 `convert`; amend the affected visual check | 100/100 under freeze c1298bdda9307f1f | wallpaper tool tests + full gates pass | keep |
 
 Intermediate per-row scores for rows 1-5 were not separately sampled: those changes landed in one
 checkpoint commit and were scored together at 62/100. Row 6 was scored at 95/100. Row 8's score

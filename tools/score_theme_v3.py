@@ -112,9 +112,16 @@ class Scorer:
                  sum(f"previews/{e}.png" in readme for e in EDITION_FX) >= 3)
         self.add(p, "previews-readme", "make-previews.py" in self.read("previews/README.md") and
                  "generated" in self.read("previews/README.md").lower())
-        hero = (self.root / "preview.png").read_bytes() if self.exists("preview.png") else b""
-        a = (self.root / "previews/afterburn.png").read_bytes() if self.exists("previews/afterburn.png") else b"x"
-        self.add(p, "hero-refreshed", bool(hero) and hero == a)
+        # Root preview.png is the native theme-selector thumbnail (1200px wallpaper render), not the
+        # showcase card; keep it intact so selector-previews.py still matches the default wallpaper.
+        selector_ok = False
+        if self.exists("preview.png") and self.exists("previews/afterburn.png"):
+            try:
+                with Image.open(self.root / "preview.png") as im:
+                    selector_ok = im.size[0] == 1200
+            except Exception:
+                selector_ok = False
+        self.add(p, "selector-preview-intact", selector_ok)
         docs = self.read("tools/check-docs.py")
         self.add(p, "previews-doc-checked", "previews" in docs and rc == 0)
 

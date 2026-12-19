@@ -7,7 +7,7 @@ Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is th
 ### Added
 - **`afterburn editions [--json]`** lists the base theme and all six editions with accent, cursor effect, rotation, ember style, tagline, installed state and active marker. JSON output is one object `{editions, active}`; unknown flags fail with usage. Bash and zsh completions and `afterburn help` cover the command.
 - **Reduced motion (`MOTION=reduced`)**. Off by default (`MOTION=full`). It disables border spin in the generated Lua, holds the cursor effect off while saving your own effect for when you leave Afterburn, and silences the bash/zsh fail flash. `afterburn set MOTION reduced|full` applies it live; `afterburn status` reports it.
-- **Edition preview cards** for Afterburn and all six editions: generated 1600×900 PNGs in `previews/`, a machine-readable manifest, `previews/README.md`, and `tools/make-previews.py --check`. `preview.png` is refreshed from the Afterburn card.
+- **Edition preview cards** for Afterburn and all six editions: generated 1600×900 PNGs in `previews/`, a machine-readable manifest, `previews/README.md`, and `tools/make-previews.py --check`. The root `preview.png` stays the 1200px native theme-selector thumbnail so the picker still matches each default wallpaper.
 - **Twenty hermetic E2E journeys** in `tests/e2e/`, documented in `docs/E2E.md`, run as their own CI step. They cover install, reinstall, upgrade from the previous release, theme round trips, all editions, live wallpapers, reduced motion, state transitions, lock screen, missing tools, interrupted install, blocked subtle pack, double uninstall/reinstall, doctor read-only checks and uninstall byte-for-byte snapshots.
 - **Performance budgets**: `tools/bench_theme.py` (`--json`, `--check`, `--write-baseline`), `tools/perf_budgets.json`, `docs/perf_baseline.json`, `docs/performance.md` and a CI step.
 - **Wallpaper gallery**: generated `docs/wallpapers/GALLERY.md` covering all 19 background files, with `tools/wallpapers/make-gallery.py --check` in CI. `tools/wallpapers/verify.py --json` returns one `{ok, count, loops}` object.
@@ -20,6 +20,8 @@ Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is th
 - Version bumped to **3.0.0**.
 
 ### Fixed
+- The selector thumbnail `preview.png` is kept as the real default-wallpaper render; an earlier v3 draft overwrote it with the showcase card, which broke `test_selector_previews` (theme picker would show artwork unrelated to its wallpaper). The showcase card lives at `previews/afterburn.png`.
+- `selector-previews.py` now uses ImageMagick 7's `magick`, or falls back to ImageMagick 6's `convert`; CI installs `imagemagick`.
 - Version unit tests now read `VERSION` instead of hardcoding 2.0.9.
 - `afterburn editions` plain output stays plain (no ANSI), keeping pipelines and `NO_COLOR` predictable; an attempted ANSI swatch change was rejected and reverted.
 

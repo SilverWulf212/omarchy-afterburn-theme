@@ -3,7 +3,10 @@
 
 Reads each edition's colors.toml and edition.conf, composites a simulated
 desktop/terminal showcase over its signature wallpaper, and writes:
-  previews/<edition>.png, previews/previews.json, preview.png, previews/README.md
+  previews/<edition>.png, previews/previews.json, previews/README.md
+
+The root `preview.png` is the theme-selector thumbnail (a 1200px render of the default wallpaper) and
+is intentionally not overwritten by this tool.
 
 Usage:
   python3 tools/make-previews.py          # rebuild everything
@@ -1196,8 +1199,9 @@ style and mood in its `edition.conf`. The simulated terminal window is illustrat
 with Pillow and JetBrains Mono; it is not a screenshot of a live session.
 
 The manifest `previews.json` records each card's edition name, exact accent from `colors.toml`, tagline
-and wallpaper source. The repository hero `preview.png` is a byte-for-byte copy of
-`previews/afterburn.png`.
+and wallpaper source. The repository root `preview.png` is the native theme-selector thumbnail (a
+1200px render of the default wallpaper, checked by `tools/wallpapers/selector-previews.py`); it is
+not replaced by these showcase cards. Use `previews/afterburn.png` as the README hero card.
 
 ## Rebuild
 
@@ -1208,9 +1212,9 @@ python3 tools/make-previews.py
 python3 tools/make-previews.py --check
 ```
 
-`--check` verifies that all seven cards, `previews.json` and the `preview.png` copy exist, that every
-card is at least 1200×675, that manifest accents match each `colors.toml`, and that the hero copy is
-identical. It writes nothing and exits 0 only when everything passes.
+`--check` verifies that all seven cards and `previews.json` exist, that every card is at least
+1200×675, that manifest accents match each `colors.toml`, and that the root selector `preview.png` is
+still present at 1200px wide. It writes nothing and exits 0 only when everything passes.
 """
 
 
@@ -1228,9 +1232,8 @@ def write_all():
             "source": meta["source"],
         })
     (OUT / "previews.json").write_text(json.dumps({"previews": manifest}, indent=2) + "\n")
-    shutil.copyfile(OUT / "afterburn.png", ROOT / "preview.png")
     (OUT / "README.md").write_text(README_TEXT)
-    print(f"wrote {len(EDITIONS)} previews to {OUT.relative_to(ROOT)}/ and refreshed preview.png")
+    print(f"wrote {len(EDITIONS)} previews to {OUT.relative_to(ROOT)}/ (root preview.png left as the selector thumbnail)")
 
 
 def accent_for(name: str) -> str:
@@ -1277,18 +1280,20 @@ def check_all() -> int:
         except Exception as exc:
             errors.append(f"previews.json unreadable: {exc}")
     hero = ROOT / "preview.png"
-    card = OUT / "afterburn.png"
     if not hero.exists():
-        errors.append("missing preview.png")
-    elif not card.exists():
-        errors.append("cannot compare preview.png: previews/afterburn.png missing")
-    elif hero.read_bytes() != card.read_bytes():
-        errors.append("preview.png is not a byte copy of previews/afterburn.png")
+        errors.append("missing selector thumbnail preview.png")
+    else:
+        try:
+            with PILImage.open(hero) as im:
+                if im.size[0] != 1200:
+                    errors.append(f"selector thumbnail preview.png is {im.size[0]}px wide, expected 1200")
+        except Exception as exc:
+            errors.append(f"preview.png unreadable: {exc}")
     if errors:
         for err in errors:
             print(f"make-previews --check: {err}", file=sys.stderr)
         return 1
-    print(f"make-previews --check: OK ({len(EDITIONS)} previews, manifest accents match, preview.png copy exact)")
+    print(f"make-previews --check: OK ({len(EDITIONS)} previews, manifest accents match, selector preview.png intact)")
     return 0
 
 
