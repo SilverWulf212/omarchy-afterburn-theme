@@ -28,6 +28,7 @@ class SelectorPreviews(unittest.TestCase):
                 actual, expected = pixels(preview), pixels(wallpaper)
                 error = (sum((a-b)**2 for a,b in zip(actual,expected))/len(actual))**.5
                 self.assertLess(error, 3, 'selector shows unrelated artwork or branding')
+    @unittest.skipUnless(shutil.which('magick') or shutil.which('convert'), 'ImageMagick not installed')
     def test_refresh_existing_installs_backs_up_previews_and_is_repeatable(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)/'themes'

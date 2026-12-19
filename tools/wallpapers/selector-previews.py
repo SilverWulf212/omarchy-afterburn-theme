@@ -11,6 +11,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 # One folder per edition under tools/edition-extras/: that list is the only place the names live.
 EDITIONS = sorted(p.parent.name for p in (ROOT/'tools/edition-extras').glob('*/edition.conf'))
+# ImageMagick 7 ships `magick`; ImageMagick 6 (Ubuntu's imagemagick package) ships `convert`.
+MAGICK = shutil.which('magick') or shutil.which('convert') or 'magick'
 
 def render(source, destination, backup=None):
     source, destination = Path(source), Path(destination)
@@ -21,7 +23,7 @@ def render(source, destination, backup=None):
     os.close(fd)
     temporary = Path(name)
     try:
-        subprocess.run(['magick', str(source), '-resize', '1200x', '-strip',
+        subprocess.run([MAGICK, str(source), '-resize', '1200x', '-strip',
                         '-define', 'png:exclude-chunk=tIME,date', 'PNG24:' + str(temporary)], check=True)
         exists = destination.exists()
         if exists and destination.read_bytes() == temporary.read_bytes():
