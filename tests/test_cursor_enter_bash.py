@@ -42,7 +42,9 @@ def interactive(sb, lines, before="", **env_extra):
         os.write(fd, line.encode())
         seen.append(read())
     time.sleep(1.5)   # the signals run detached: let them log before the pty closes (it hangs them up)
-    os.write(fd, b"exit\n")
+    # EOF (Ctrl-D) on an empty readline, not `exit\n`: typing `exit` is a command and PS0 would fire
+    # a third Enter signal that races the pty closing under slow CI runners.
+    os.write(fd, b"\x04")
     os.waitpid(pid, 0)
     return seen
 
