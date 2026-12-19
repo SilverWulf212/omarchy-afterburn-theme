@@ -15,7 +15,7 @@
 # No -t 1 here: setups such as Powerlevel10k's instant prompt redirect stdout while ~/.zshrc runs. precmd checks it.
 if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
   typeset -g __AFTERBURN_FAIL_HOOKED=1
-  typeset -g __AFTERBURN_FAIL_MTIME= __AFTERBURN_PAL_MTIME= __AFTERBURN_FAIL_FX=random
+  typeset -g __AFTERBURN_FAIL_MTIME= __AFTERBURN_PAL_MTIME= __AFTERBURN_FAIL_FX=random __AFTERBURN_MOTION=full
   typeset -g __AFB_RAN=0 __AFB_CMD=
   typeset -g __AFB_FRAMES=8 __AFB_DELAY_CS=5   # 8 frames, 50 ms each
   typeset -ga __AFB_CASCADE=('▀' '▄' '_' '.') __AFB_DISSOLVE=('▓' '▒' '░')
@@ -40,11 +40,15 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     [[ $REPLY == "$__AFTERBURN_FAIL_MTIME" ]] && return 0
     __AFTERBURN_FAIL_MTIME=$REPLY
     __AFTERBURN_FAIL_FX=random
+    __AFTERBURN_MOTION=full
     [[ -r $conf ]] || return 0
     while IFS='=' read -r k v || [[ -n $k ]]; do
       if [[ $k == FAIL_FX ]]; then
         v=${v%%\#*}
         __AFTERBURN_FAIL_FX=${v//[[:space:]]/}
+      elif [[ $k == MOTION ]]; then
+        v=${v%%\#*}
+        __AFTERBURN_MOTION=${v//[[:space:]]/}
       fi
     done < "$conf"
   }
@@ -162,7 +166,7 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     [[ $theme == afterburn || $theme == afterburn-* ]] || return 0
     [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/afterburn/afterburn.conf ]] || return 0
     __afterburn_fail_load_conf
-    [[ $__AFTERBURN_FAIL_FX == off ]] && return 0
+    [[ $__AFTERBURN_FAIL_FX == off || ${__AFTERBURN_MOTION:-full} == reduced ]] && return 0
     __afterburn_fail_load_palette
     local cmd=${__AFB_CMD//[[:cntrl:]]/}
     cmd=${cmd[1,40]}

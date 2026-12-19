@@ -15,6 +15,7 @@
 #   afterburn colors [--menu]         palette: swatches on a tty, Omarchy menu otherwise
 #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
 #   afterburn live on|off|next        live wallpapers: switch to live loop, return to still, or step next
+#   afterburn editions [--json]       list Afterburn editions: accent, cursor effect, tagline, installed, active
 #   afterburn version                 print the Afterburn version (also --version, -V)
 #   afterburn completion bash|zsh     print shell completion for bash or zsh
 #
@@ -54,8 +55,8 @@ cmd_completion() {
       cat <<'EOF'
 _afterburn() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
-  local cmds="status doctor get set unset apply level quiet saver laptop colors locate live cursor-sync version completion help"
-  local keys="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX"
+  local cmds="status doctor get set unset apply level quiet saver laptop colors locate live editions cursor-sync version completion help"
+  local keys="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX MOTION"
   if (( COMP_CWORD == 1 )); then
     COMPREPLY=( $(compgen -W "$cmds" -- "$cur") )
     return 0
@@ -67,6 +68,7 @@ _afterburn() {
     live)        COMPREPLY=( $(compgen -W "on off next" -- "$cur") ) ;;
     completion)  COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ) ;;
     colors)      COMPREPLY=( $(compgen -W "--menu" -- "$cur") ) ;;
+    editions)    COMPREPLY=( $(compgen -W "--json" -- "$cur") ) ;;
     get|unset)   COMPREPLY=( $(compgen -W "$keys" -- "$cur") ) ;;
     set)         (( COMP_CWORD == 2 )) && COMPREPLY=( $(compgen -W "$keys" -- "$cur") ) ;;
   esac
@@ -96,6 +98,7 @@ _afterburn() {
     'colors:colour palette picker'
     'locate:US ZIP to lat/lon'
     'live:live wallpaper (on off next)'
+    'editions:list Afterburn editions (--json)'
     'version:print the Afterburn version'
     'completion:print shell completion (bash zsh)'
     'help:show help'
@@ -115,7 +118,8 @@ _afterburn() {
         live) _values 'live wallpaper' on off next ;;
         completion) _values 'shell' bash zsh ;;
         colors) _values 'option' --menu ;;
-        get|unset) _values 'key' ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX ;;
+        editions) _values 'option' --json ;;
+        get|unset) _values 'key' ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX MOTION ;;
       esac ;;
   esac
 }
@@ -151,13 +155,13 @@ GHOSTTY=${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config; [[ -e $GHOSTTY ]] || G
 . "$THEME_DIR/extras/afterburn-power.sh" 2>/dev/null || {
   echo "afterburn: missing $THEME_DIR/extras/afterburn-power.sh (update the theme: git -C $THEME_DIR pull)" >&2; exit 1; }
 
-KEYS="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX"
+KEYS="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX MOTION"
 # Settings an edition can set a default for (see afterburn-theme.sh). Everything else is yours alone.
 EDITION_KEYS="$AB_EDITION_KEYS"
 declare -A SRC=()   # where an edition key's value came from: conf, edition or default
 # What a key falls back to when it is missing, empty or fails its check (the edition keys: see ab_base_default).
 declare -A DEFAULT=([HEAT_SOURCE]=time [EVENING_HOURS]=19-07 [ZIP]="" [LAT]="" [LON]=""
-                    [HOT_F]=90 [COOL_F]=50 [HEAT_WALLPAPERS]=yes [FULLSCREEN_QUIET]=yes [LAPTOP_MODE]=auto [FAIL_FX]=random)
+                    [HOT_F]=90 [COOL_F]=50 [HEAT_WALLPAPERS]=yes [FULLSCREEN_QUIET]=yes [LAPTOP_MODE]=auto [FAIL_FX]=random [MOTION]=full)
 
 die() { echo "afterburn: $*" >&2; exit 1; }
 
@@ -189,6 +193,7 @@ HEAT_WALLPAPERS=yes  # swap wallpaper to the level's variant
 FULLSCREEN_QUIET=yes
 LAPTOP_MODE=auto     # auto|on|off
 FAIL_FX=random       # random|burn|cascade|dissolve|sparks|off
+MOTION=full          # full|reduced: reduced stops border spin, cursor effects and fail flash
 EOF
   } > "$CONF"
 }
@@ -243,6 +248,7 @@ value_ok() {
     HEAT_WALLPAPERS|FULLSCREEN_QUIET) re='^(yes|no)$';       hint='yes|no' ;;
     LAPTOP_MODE)     re='^(auto|on|off)$';                   hint='auto|on|off' ;;
     FAIL_FX)         re='^(random|burn|cascade|dissolve|sparks|off)$'; hint='random|burn|cascade|dissolve|sparks|off' ;;
+    MOTION)          re='^(full|reduced)$';                  hint='full|reduced' ;;
     *) die "unknown key '$k'" ;;
   esac
   HINT=$hint
@@ -376,7 +382,7 @@ cfx_now() { ab_cursor_now; }
 cfx_sync() {
   mkdir -p "$STATE"
   if command -v cursor-fx >/dev/null 2>&1; then
-    if effective_quiet; then
+    if effective_quiet || ab_motion_reduced "$CONF"; then
       [[ -f $CFX_PRE ]] || cfx_now > "$CFX_PRE"
       cursor-fx off >/dev/null 2>&1 || true
     elif [[ -f $CFX_PRE ]]; then
@@ -413,6 +419,18 @@ apply_extra() {
     EMBER_STYLE)
       [[ -f $STATE/lock-embers && -f $LOCK_SH ]] || return 0
       bash "$LOCK_SH" recolor "$AB_FLARE" "$AB_EMBER" "$AB_RUST" "$EMBER_STYLE" >/dev/null 2>&1 || true ;;
+    MOTION)
+      command -v cursor-fx >/dev/null 2>&1 || return 0
+      mkdir -p "$STATE"
+      if [[ $MOTION == reduced ]]; then
+        [[ -f $CFX_PRE ]] || cfx_now > "$CFX_PRE"
+        cursor-fx off >/dev/null 2>&1 || true
+        printf 'off\n' > "$STATE/cursor-fx-set"
+      else
+        cfx_sync
+        ab_effective CURSOR_FX "$THEME_NAME"; cursor-fx "$AB_VAL" >/dev/null 2>&1 || true
+        printf '%s\n' "$AB_VAL" > "$STATE/cursor-fx-set"
+      fi ;;
   esac
 }
 
@@ -844,6 +862,53 @@ pick_menu() {
   fi
 }
 
+cmd_editions() {
+  local json=0 a
+  for a in "$@"; do
+    case $a in
+      --json) json=1 ;;
+      *) die "usage: afterburn editions [--json]" ;;
+    esac
+  done
+  if (( json )); then command -v jq >/dev/null 2>&1 || die "jq is required for editions --json"; fi
+  local themes="$HOME/.config/omarchy/themes" current name accent fx rot style tagline installed active
+  current=$(ab_theme_name)
+  local -a js=() lines=()
+  # edition_row NAME DIR CONFIG COLORS: print one plain row and append one JSON object.
+  edition_row() {
+    local n=$1 dir=$2 conf=$3 colors=$4
+    accent=$(sed -nE 's/^[[:space:]]*accent[[:space:]]*=[[:space:]]*"?(#[0-9a-fA-F]{6})"?.*$/\1/p' "$colors" 2>/dev/null | head -n1)
+    fx=$(sed -nE 's/^[[:space:]]*CURSOR_FX=([a-z]+).*/\1/p' "$conf" 2>/dev/null | head -n1)
+    rot=$(sed -nE 's/^[[:space:]]*ROTATE=([a-z]+).*/\1/p' "$conf" 2>/dev/null | head -n1)
+    style=$(sed -nE 's/^[[:space:]]*EMBER_STYLE=([a-z]+).*/\1/p' "$conf" 2>/dev/null | head -n1)
+    tagline=$(sed -nE 's/^[[:space:]]*TAGLINE="([^"]*)".*/\1/p' "$conf" 2>/dev/null | head -n1)
+    [[ $n == afterburn && -z $tagline ]] && tagline="Ember orange. The original burn."
+    installed=no; [[ -d $dir ]] && installed=yes
+    active=no; [[ $n == "$current" ]] && active=yes
+    if (( json )); then
+      js+=("$(jq -nc --arg name "$n" --arg accent "${accent:-}" --arg fx "${fx:-off}" --arg rotate "${rot:-off}" \
+        --arg ember_style "${style:-rise}" --arg tagline "${tagline:-}" --arg installed "$installed" --arg active "$active" \
+        '{name:$name, accent:$accent, cursor_fx:$fx, rotate:$rotate, ember_style:$ember_style, tagline:$tagline, installed:($installed=="yes"), active:($active=="yes")}')")
+    else
+      local mark=" "; [[ $active == yes ]] && mark="●"
+      lines+=("$(printf '  %s %-18s %-9s %-7s %-8s %s' "$mark" "$n" "$installed" "${accent:-?}" "${fx:-off}" "$tagline")")
+    fi
+  }
+  edition_row afterburn "$THEME_DIR" "$THEME_DIR/colors.toml" "$THEME_DIR/colors.toml"
+  local d e
+  for d in "$THEME_DIR"/.editions/*/; do
+    e=${d%/}; e=${e##*/}
+    [[ $e =~ ^[a-z0-9]+$ && -f $d/colors.toml ]] || continue
+    edition_row "afterburn-$e" "$themes/afterburn-$e" "$d/edition.conf" "$d/colors.toml"
+  done
+  if (( json )); then
+    printf '%s\n' "${js[@]}" | jq -s '{editions: ., active: (map(select(.active)) | .[0].name // null)}'
+  else
+    echo "Afterburn editions — active: ${current:-none}  (● active, installed = theme folder present)"
+    printf '%s\n' "${lines[@]}"
+  fi
+}
+
 cmd_colors() {
   if [[ ${1:-} != --menu && -t 1 ]]; then pick_tty; else pick_menu; fi
 }
@@ -884,6 +949,7 @@ case $cmd in
   colors) cmd_colors "$@" ;;
   locate) cmd_locate "$@" ;;
   live)   cmd_live "$@" ;;
+  editions) cmd_editions "$@" ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
 esac

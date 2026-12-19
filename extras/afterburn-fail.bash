@@ -18,6 +18,7 @@
 if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
   __AFTERBURN_FAIL_HOOKED=1
   __AFTERBURN_FAIL_MTIME=${__AFTERBURN_FAIL_MTIME-}
+  __AFTERBURN_MOTION=${__AFTERBURN_MOTION-full}
 
   __AFB_FRAMES=8
   __AFB_DELAY=0.05
@@ -34,12 +35,16 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     [[ $mtime == "$__AFTERBURN_FAIL_MTIME" ]] && return 0
     __AFTERBURN_FAIL_MTIME=$mtime
     __AFTERBURN_FAIL_FX=random
+    __AFTERBURN_MOTION=full
     [[ -r $conf ]] || return 0
     while IFS='=' read -r k v || [[ -n $k ]]; do
       if [[ $k == FAIL_FX ]]; then
         v=${v%%#*}
         v=${v//[[:space:]]/}
         __AFTERBURN_FAIL_FX=$v
+      elif [[ $k == MOTION ]]; then
+        v=${v%%#*}
+        __AFTERBURN_MOTION=${v//[[:space:]]/}
       fi
     done < "$conf"
   }
@@ -162,7 +167,7 @@ if [[ $- == *i* && -t 1 && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
       # Uninstalled (uninstall.sh moves the conf aside): a shell opened before that stops flashing too.
       [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/afterburn/afterburn.conf ]] || return "$rc"
       __afterburn_fail_load_conf
-      [[ $__AFTERBURN_FAIL_FX == off ]] && return "$rc"   # nothing to play: no palette, no history
+      [[ $__AFTERBURN_FAIL_FX == off || ${__AFTERBURN_MOTION:-full} == reduced ]] && return "$rc"   # nothing to play: no palette, no history
       __afterburn_fail_load_palette
       local line cmd
       line=$(builtin history 1 2>/dev/null)

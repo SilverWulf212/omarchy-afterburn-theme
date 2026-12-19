@@ -1,0 +1,46 @@
+{
+  "previews": [
+    {
+      "name": "afterburn",
+      "accent": "#f59145",
+      "tagline": "Orange on black. The original burn.",
+      "source": "backgrounds/1-horizon.jpg"
+    },
+    {
+      "name": "cyber",
+      "accent": "#54f545",
+      "tagline": "Acid green. The grid is listening.",
+      "source": "backgrounds/cyber-phosphor-path.jpg"
+    },
+    {
+      "name": "lite",
+      "accent": "#c2410c",
+      "tagline": "The same fire, printed on paper.",
+      "source": ".editions/lite/backgrounds/1-horizon.jpg"
+    },
+    {
+      "name": "overdrive",
+      "accent": "#f545c9",
+      "tagline": "Midnight highway. Magenta past the limiter.",
+      "source": "backgrounds/overdrive-midnight-ribbon.jpg"
+    },
+    {
+      "name": "phantom",
+      "accent": "#a14cf5",
+      "tagline": "Here, then gone.",
+      "source": "backgrounds/phantom-spectral-veil.jpg"
+    },
+    {
+      "name": "redline",
+      "accent": "#f30d21",
+      "tagline": "Blood red at the limiter. Hold it.",
+      "source": "backgrounds/redline-crimson-turbine.jpg"
+    },
+    {
+      "name": "voltage",
+      "accent": "#45e6f5",
+      "tagline": "Live wire on black glass.",
+      "source": "backgrounds/voltage-resonance.jpg"
+    }
+  ]
+}

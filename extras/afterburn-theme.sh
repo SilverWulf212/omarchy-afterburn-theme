@@ -304,10 +304,20 @@ ab_recolor_glow() {
 # Print the generated Hyprland Lua: the recoloured glow template, dimming and the border turn.
 # The caller has loaded the palette (ab_load_palette). $1 template, $2 conf path, $3 rotate,
 # $4 dim, $5 glow range, $6 quiet (0|1: hold shadow and spin off).
+# ab_motion_reduced [CONF]: true when MOTION=reduced is saved (read as data, never sourced).
+# Reduced motion turns off border spin, cursor-fx animation and the fail flash; colours and glow stay.
+ab_motion_reduced() {
+  local conf=${1:-${XDG_CONFIG_HOME:-$HOME/.config}/afterburn/afterburn.conf} v
+  [[ -r $conf ]] || return 1
+  v=$(sed -nE 's/^[[:space:]]*MOTION[[:space:]]*=[[:space:]]*([A-Za-z]+).*/\1/p' "$conf" | tail -n1)
+  [[ ${v:-} == reduced ]]
+}
+
 ab_glow_lua() {
   local template=$1 conf=$2 rot=$3 dim=$4 gr=$5 quiet=$6
-  local shadow=true spin dim_on=false range_opt=""
+  local shadow=true spin dim_on=false range_opt="" motion_note=""
   if (( quiet )); then rot=off; shadow=false; fi
+  if ab_motion_reduced "$conf"; then rot=off; motion_note='-- motion-reduced: border spin disabled by MOTION=reduced'; fi
   case $rot in
     off)    spin='hl.animation({ leaf = "borderangle", enabled = false })' ;;
     # The template already enables the slow turn; only other speeds or off need an override.
@@ -332,6 +342,7 @@ hl.config({
 })
 EOF
   [[ -z $spin ]] || printf '%s\n' "$spin"
+  [[ -z $motion_note ]] || printf '%s\n' "$motion_note"
 }
 
 # Write the generated glow into the current staged theme without the CLI (the theme-set hook's

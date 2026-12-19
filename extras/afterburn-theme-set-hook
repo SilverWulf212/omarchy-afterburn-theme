@@ -75,7 +75,19 @@ if ab_is_afterburn "$THEME"; then
   declare -F ab_starship_apply >/dev/null && { ab_starship_apply || true; }
   still_current || exit 0
   # Cursor first: afterburn apply may put cursor-fx off in quiet mode, and must see the saved previous effect.
-  if command -v cursor-fx >/dev/null; then
+  if command -v cursor-fx >/dev/null && declare -F ab_motion_reduced >/dev/null && ab_motion_reduced; then
+    # MOTION=reduced: no animated cursor effect. Keep the user's own effect saved so leaving Afterburn
+    # (or switching back to MOTION=full) restores it; record `off` as ours so leaving knows the difference.
+    cur=$(cursor_now)
+    ours=$(cat "$OURS_FX" 2>/dev/null || true)
+    if [[ -f $PRE_QUIET ]]; then
+      echo off > "$PRE_QUIET"
+    elif [[ -z $ours || $cur != "$ours" ]]; then
+      mkdir -p "$STATE_DIR" && echo "$cur" > "$STATE"
+    fi
+    cursor-fx off >/dev/null 2>&1 || true
+    mkdir -p "$STATE_DIR" && echo off > "$OURS_FX" && echo "${AB_MODE:-dark}" > "$FX_MODE"
+  elif command -v cursor-fx >/dev/null; then
     cur=$(cursor_now)
     ours=$(cat "$OURS_FX" 2>/dev/null || true)
     # An install from before editions had their own effect set embers and wrote no record of it. If an
