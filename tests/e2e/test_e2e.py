@@ -24,6 +24,9 @@ EDITION_FX = {"cyber": "cyber", "lite": "embers", "overdrive": "neon",
               "phantom": "hologram", "redline": "katana", "voltage": "lightning"}
 ZSH = shutil.which("zsh")
 LUAC = shutil.which("luac") or shutil.which("luac5.4")
+# The last release before the 2.0.9/3.0.0 work (git tag v2.0.8 era). Pinned so the upgrade journey
+# survives shallow clones, reworded commit messages and rewritten history.
+RELEASED_2_0_8 = "1be4011218dc260d1d66c21e568ebfc602af6d14"
 
 
 def rc_lines(path, marker="# afterburn"):
@@ -115,13 +118,7 @@ class E2E(unittest.TestCase):
     # 3 -----------------------------------------------------------------------------------------
     def test_03_upgrade_from_released_main_preserves_custom_settings(self):
         d = self.d
-        old = subprocess.run(["git", "-C", str(d.theme), "rev-list", "--max-parents=0", "HEAD"],
-                             capture_output=True, text=True, check=True).stdout.split()[0]
-        # The released 2.0.8 tree is origin/main at the start of the 2.0.9 loop.
-        rel = subprocess.run(["git", "-C", str(d.theme), "log", "--all", "--format=%H %s"],
-                             capture_output=True, text=True, check=True).stdout
-        commit = next((line.split()[0] for line in rel.splitlines() if "Merge pull request #15" in line), old)
-        subprocess.run(["git", "-C", str(d.theme), "checkout", "-q", commit], check=True)
+        subprocess.run(["git", "-C", str(d.theme), "checkout", "-q", RELEASED_2_0_8], check=True)
         d.write_state_text(d.home / ".config/afterburn/afterburn.conf",
                            "EVENING_HOURS=18-06  # mine\nFAIL_FX=sparks  # tried it\nHEAT_SOURCE=time\nZIP=90210\n")
         d.write_state_text(d.home / ".config/starship.toml",

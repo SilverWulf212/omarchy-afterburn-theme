@@ -24,7 +24,7 @@ Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is th
 - `afterburn editions` plain output stays plain (no ANSI), keeping pipelines and `NO_COLOR` predictable; an attempted ANSI swatch change was rejected and reverted.
 
 ### Validation
-- `python3 -m unittest discover -s tests` — 393 tests, 13 skipped locally (zsh is not installed here; CI installs zsh).
+- `python3 -m unittest discover -s tests` — 393 tests, 0 skipped (run locally with zsh 5.9.2 from the Omarchy package).
 - `python3 -m unittest discover -s tests/e2e -p 'test_*.py'` — 20 tests OK.
 - `python3 tools/score_theme_v3.py . --gates` — **100/100**, all hard gates pass.
 - `python3 tools/check-docs.py`, `tools/wallpapers/verify.py --check`, `tools/wallpapers/verify.py --json --check`, `tools/make-previews.py --check`, `tools/wallpapers/make-gallery.py --check`, `tools/bench_theme.py --check` — pass.

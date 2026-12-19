@@ -33,8 +33,9 @@ checks were still missing. No score was rounded.
 ## Final verification
 
 - `python3 tools/score_theme_v3.py . --gates` — **100/100**, hard gates PASS.
-- `python3 -m unittest discover -s tests -q` — full unit suite pass.
-- `python3 -m unittest discover -s tests/e2e -p 'test_*.py' -q` — 20 tests OK.
+- `python3 -m unittest discover -s tests -q` — 393 tests OK, 0 skipped (with zsh 5.9.2).
+- `python3 -m unittest discover -s tests/e2e -p 'test_*.py' -q` — 20 tests OK (with zsh 5.9.2, 35 s).
+- Live desktop smoke after updating the installed theme to 3.0.0: `editions --json`, `MOTION=reduced` -> cursor off, `MOTION=full` -> cursor cyber, `apply`, `doctor` (0 Hyprland config errors), real 3440×1440 `grim` capture.
 - Negative controls: three mutants in throwaway clones were caught by the relevant E2E journeys
   (details in `docs/E2E.md`); the ANSI row above is the in-loop revert.
 - No live desktop or installed theme file was modified by the loop; everything ran in sandboxes
