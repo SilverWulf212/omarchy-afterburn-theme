@@ -1,3 +1,5 @@
+> Browse every still and live loop with captions in the generated [wallpaper gallery](GALLERY.md).
+
 # Edition wallpaper refresh
 
 Afterburn ships six themes in total, or six colours: orange Afterburn plus

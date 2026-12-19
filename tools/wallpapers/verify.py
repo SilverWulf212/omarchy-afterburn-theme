@@ -139,10 +139,25 @@ def main(argv=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--check', action='store_true', help='fail if stored verification.json differs from fresh results')
     action.add_argument('--write', action='store_true', help='write fresh results to docs/wallpapers/verification.json')
+    parser.add_argument('--json', action='store_true', help='print one JSON object {ok, count, loops} (for tools and CI)')
     args = parser.parse_args(argv)
 
     results = verify()
     text = rendered(results)
+    if args.json:
+        if args.write:
+            STORED.parent.mkdir(parents=True, exist_ok=True)
+            STORED.write_text(text)
+            ok = True
+        elif args.check:
+            try:
+                ok = STORED.exists() and json.loads(STORED.read_text()) == results
+            except json.JSONDecodeError:
+                ok = False
+        else:
+            ok = True
+        print(json.dumps({'ok': ok, 'count': len(results), 'loops': results}, indent=2))
+        return 0 if ok else 1
     if args.write:
         STORED.parent.mkdir(parents=True, exist_ok=True)
         STORED.write_text(text)

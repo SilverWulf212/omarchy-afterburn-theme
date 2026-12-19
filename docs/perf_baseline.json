@@ -1,0 +1,11 @@
+{
+  "host": "Linux-7.3.8-4-omarchy-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13500HX",
+  "measured_ms": {
+    "version_ms": 4.58,
+    "help_ms": 13.93,
+    "docs_check_ms": 33.44,
+    "verify_check_ms": 7594.12
+  }
+}

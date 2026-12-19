@@ -6,7 +6,9 @@ Checks:
   - every config key advertised by extras/bin/afterburn is documented in README
   - every edition in .editions/ is covered by the README and wallpaper docs
   - the 2.0.9 capabilities (live, version, completion, NO_COLOR, sparks) are documented
+  - the 3.0 capabilities (afterburn editions, MOTION, QUICKSTART.md, previews) are documented
 """
+import json
 import re
 import sys
 import urllib.parse
@@ -107,6 +109,9 @@ def check_capabilities(arguments):
         'afterburn completion': 'bash/zsh completion command',
         'NO_COLOR': 'NO_COLOR environment variable support',
         'sparks': 'sparks fail-flash style',
+        'afterburn editions': 'editions command',
+        'MOTION': 'reduced-motion setting',
+        'docs/QUICKSTART.md': 'quickstart link',
     }
     for needle, label in required.items():
         if needle not in readme:
@@ -123,6 +128,37 @@ def check_capabilities(arguments):
             arguments.append(f'docs/wallpapers/README.md: missing {label} ({needle})')
     if 'afterburn live' not in read('WALLPAPERS.md'):
         arguments.append('WALLPAPERS.md: missing afterburn live reference')
+    quick = read('docs/QUICKSTART.md')
+    for needle, label in {
+        '## Install': 'Install section',
+        'First 60 seconds': 'first-run section',
+        'afterburn status': 'status command',
+        'afterburn doctor': 'doctor command',
+        '## Editions': 'Editions section',
+        'afterburn editions': 'editions command',
+        'MOTION=reduced': 'reduced motion',
+        '## Everyday': 'Everyday section',
+        'afterburn level': 'level command',
+        'afterburn live': 'live command',
+        '## Undo': 'Undo section',
+        'uninstall.sh': 'uninstall command',
+    }.items():
+        if needle not in quick:
+            arguments.append(f'docs/QUICKSTART.md: missing {label} ({needle})')
+    if len(quick.splitlines()) > 130:
+        arguments.append(f'docs/QUICKSTART.md: too long ({len(quick.splitlines())} lines, max 130)')
+    previews = ROOT / 'previews/previews.json'
+    try:
+        items = json.loads(previews.read_text()).get('previews', []) if previews.exists() else []
+    except json.JSONDecodeError:
+        items = []
+    if len(items) != 7:
+        arguments.append(f'previews/previews.json: expected 7 preview entries, found {len(items)}')
+    for item in items:
+        if not (ROOT / 'previews' / (item.get('name', '') + '.png')).is_file():
+            arguments.append(f"previews/{item.get('name')}.png: missing preview image")
+    if 'make-previews.py' not in read('previews/README.md'):
+        arguments.append('previews/README.md: missing make-previews.py rebuild command')
 
 
 def main():

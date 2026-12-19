@@ -1,0 +1,6 @@
+{
+  "version_ms": 500,
+  "help_ms": 500,
+  "docs_check_ms": 1500,
+  "verify_check_ms": 15000
+}

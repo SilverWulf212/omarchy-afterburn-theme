@@ -326,6 +326,7 @@ level_vals() {
 
 # Write the generated Hyprland Lua into Omarchy's current theme dir.
 # Quiet or saver: spin and shadow are forced off in the file itself.
+# Reduced motion (MOTION=reduced): the motion-reduced borderangle line is disabled in the generated file.
 write_lua() {
   [[ -f $GLOW_TEMPLATE ]] || die "missing $GLOW_TEMPLATE (is the afterburn theme installed?)"
   [[ -d $CUR_THEME ]] || die "no Omarchy current theme dir at $CUR_THEME (run: omarchy theme set afterburn)"
@@ -508,6 +509,7 @@ cmd_status() {
   else
     echo "cursor:   (cursor-fx not installed)"
   fi
+  if ab_motion_reduced "$CONF"; then echo "motion:   reduced"; else echo "motion:   full"; fi
   echo
   echo "config: $CONF"
   local k
@@ -862,6 +864,7 @@ pick_menu() {
   fi
 }
 
+# afterburn editions --json is the machine-readable form of this list.
 cmd_editions() {
   local json=0 a
   for a in "$@"; do

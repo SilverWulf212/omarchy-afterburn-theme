@@ -4,6 +4,7 @@ Run: python3 -m unittest discover -s tests/e2e -v
 Only the desktop boundary is shimmed. Each test installs from a local git clone, uses real
 bash/zsh/Lua/Python and the real scripts, and fails on writes outside its sandbox HOME.
 """
+import json
 import os
 import pathlib
 import pty
@@ -81,6 +82,12 @@ class E2E(unittest.TestCase):
         self.assertEqual(b.stdout.strip(), "sourced", b.stderr)
         self.assertEqual(d.run([str(d.home / ".local/bin/afterburn"), "version"]).stdout.strip(),
                          (d.theme / "VERSION").read_text().strip())
+        ed = d.cli("editions", "--json")
+        self.assertEqual(ed.returncode, 0, ed.stderr)
+        data = json.loads(ed.stdout)
+        self.assertEqual(len(data["editions"]), 7)
+        self.assertEqual(data["active"], "afterburn")
+        self.assertTrue(all(e["installed"] for e in data["editions"]))
 
     # 2 -----------------------------------------------------------------------------------------
     def test_02_apply_and_reinstall_are_idempotent(self):

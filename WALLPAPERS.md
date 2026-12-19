@@ -1,3 +1,5 @@
+> Prefer a browsable page? See the generated [wallpaper gallery](docs/wallpapers/GALLERY.md).
+
 # Afterburn theme wallpapers
 
 These are the actual desktop backgrounds in this public theme repository, not the website previews. Open a JPG or MP4 link and use GitHub's **Download raw file** control to save the original. The edition stills are 3440×1440; signature live loops are 2560×1072, 30 fps, twelve seconds, H.264, silent. Orange live loops are eight seconds.
