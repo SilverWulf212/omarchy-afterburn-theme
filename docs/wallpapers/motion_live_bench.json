@@ -1,0 +1,48 @@
+{
+  "renderer": "mpv 0.42 software decode (--vo=null --hwdec=no) local playback benchmark; live desktop OWE was not isolated because user mpvpaper (matrix video) was running",
+  "sample_seconds": 3.0,
+  "host": "13th Gen Intel i5-13500HX",
+  "loops": {
+    "horizon": {
+      "cpu_percent_one_core": 5.67,
+      "rss_mb": 181.2
+    },
+    "nozzle": {
+      "cpu_percent_one_core": 5.0,
+      "rss_mb": 181.5
+    },
+    "ember": {
+      "cpu_percent_one_core": 5.67,
+      "rss_mb": 181.4
+    },
+    "cyber": {
+      "cpu_percent_one_core": 5.67,
+      "rss_mb": 181.7
+    },
+    "voltage": {
+      "cpu_percent_one_core": 5.0,
+      "rss_mb": 181.7
+    },
+    "overdrive": {
+      "cpu_percent_one_core": 5.33,
+      "rss_mb": 181.1
+    },
+    "redline": {
+      "cpu_percent_one_core": 5.67,
+      "rss_mb": 182.0
+    },
+    "phantom": {
+      "cpu_percent_one_core": 5.67,
+      "rss_mb": 181.8
+    },
+    "lite": {
+      "cpu_percent_one_core": 5.33,
+      "rss_mb": 180.8
+    }
+  },
+  "old_voltage_h264": {
+    "cpu_percent_one_core": 11.0,
+    "rss_mb": 274.1
+  },
+  "notes": "Local mpv software-decode benchmark (no window/hardware decode): new AV1 loops use 5.0-5.7% of one core and ~181 MB RSS vs 11.0% and ~274 MB RSS for the old 3.0 Voltage H.264 loop. Live desktop OWE could not be isolated because a user mpvpaper matrix video is running; hardware AV1 decode on the RTX 4050 is expected to be lower still."
+}

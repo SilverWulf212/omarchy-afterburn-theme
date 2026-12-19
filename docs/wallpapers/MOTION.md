@@ -32,7 +32,7 @@ stills and delegates motion to it.
 ## Light by construction
 
 - **FOSS format, ~100× smaller:** FFmpeg + libaom-av1, AV1 Main 10-bit (`yuv420p10le`), 1440×604,
-  24 fps, CRF 63, faststart, no audio. All nine loops total about 0.25 MB against 26.26 MB for the
+  24 fps, libaom CRF 63 (CRF 59–60 on three complex loops for extra fidelity), faststart, no audio. All nine loops total about 0.25 MB against 26.26 MB for the
   3.0 H.264 set (≈105× smaller). `tools/motion_budgets.json` caps every loop and the total at
   262,604 bytes — one hundredth of the 3.0 total. 10-bit protects the dark gradients; no alpha,
   no extra stream, no runtime daemon or dependency.
@@ -46,26 +46,29 @@ stills and delegates motion to it.
 - **Loop boundary:** raw last frame duplicates frame 0; with AV1 CRF-63 the decoded 320×134 boundary
   step is capped at 2.5/255 (measured 0.55–1.94/255 — first-keyframe vs last-inter quality noise,
   not a content jump).
-- **Real desktop:** `docs/wallpapers/motion_live_bench.json` records OWE/renderer CPU, RSS and VRAM
-  while a loop is playing versus the still.
+- **Playback cost:** `docs/wallpapers/motion_live_bench.json` records a local mpv software-decode
+  benchmark (`--vo=null --hwdec=no`): the new AV1 loops use 5.0–5.7% of one core and ~181 MB RSS
+  against 11.0% and ~274 MB RSS for the old 3.0 Voltage H.264 loop. A live OWE desktop measurement
+  was not isolated because a user `mpvpaper` matrix video was running; RTX 4050 NVDEC AV1 decode
+  is expected to be lower still.
 
 
 ## Measurements (2026-12-19, 13th Gen Intel i5-13500HX)
 
 | Loop | Bytes | Decode | Frame-0 Δ | Calm Δ | Seam |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| horizon | 11,932 | 76.9× | 4.1 | 0.037/255 | 0.7519 |
-| nozzle | 20,968 | 72.1× | 5.25 | 0.008/255 | 1.1039 |
-| ember | 26,683 | 74.1× | 4.26 | 0.009/255 | 0.9146 |
-| cyber | 37,752 | 86.3× | 1.62 | 0.531/255 | 0.5014 |
-| voltage | 38,751 | 90.9× | 7.26 | 0.104/255 | 1.9364 |
-| overdrive | 17,431 | 100.0× | 4.14 | 0.118/255 | 0.5851 |
-| redline | 45,330 | 83.5× | 5.69 | 0.027/255 | 0.6567 |
-| phantom | 39,324 | 85.7× | 7.73 | 1.364/255 | 1.7551 |
-| lite | 12,315 | 92.2× | 1.49 | 0.219/255 | 0.5594 |
-| **total** | **250,486** | | | | |
+| horizon | 11,932 | 75.4× | 4.1 | 0.037/255 | 0.7519 |
+| nozzle | 20,968 | 67.0× | 5.25 | 0.008/255 | 1.1039 |
+| ember | 26,683 | 71.0× | 4.26 | 0.009/255 | 0.9146 |
+| cyber | 35,292 | 85.0× | 1.38 | 0.426/255 | 0.3866 |
+| voltage | 38,751 | 83.5× | 7.26 | 0.104/255 | 1.9364 |
+| overdrive | 17,431 | 86.0× | 4.14 | 0.118/255 | 0.5851 |
+| redline | 45,330 | 75.9× | 5.69 | 0.027/255 | 0.6567 |
+| phantom | 39,324 | 75.9× | 7.73 | 1.364/255 | 1.7551 |
+| lite | 12,315 | 78.4× | 1.49 | 0.219/255 | 0.5594 |
+| **total** | **248,026** | | | | |
 
-All nine loops together are 250,486 bytes vs 26,260,446 bytes for the 3.0 H.264 set: **104.8× smaller** — the 100× target is met.
+All nine loops together are 248,026 bytes vs 26,260,446 bytes for the 3.0 H.264 set: **105.9× smaller** — the 100× target is met.
 The per-loop caps in `tools/motion_budgets.json` leave headroom and sum to 259,500 bytes; the hard total cap is 262,604 bytes (3.0 ÷ 100).
 
 ## Rebuild and verify
@@ -97,7 +100,13 @@ offline authoring tools, not runtime dependencies of the installed theme.
 
 ## Review
 
-The blind review sheet and three independent judge scores are in
+The blind review record and three independent judge scores are in
 [`motion_review.json`](motion_review.json), produced from side-by-side contact sheets of four
-frames per loop (old 3.0 vs new v4). Judges saw labels A/B in randomized order and rated
+frames per loop (old 3.0 vs final v4.1). Judges saw labels A/B in shuffled order and rated
 "impressive", "fits artwork", "calm behind terminal" and "would use daily" from 1 to 5.
+
+Result: the new loops win a majority on **8 of 9 loops** (horizon 2–1, nozzle 3–0, ember 2–1,
+voltage 2–1, overdrive 3–0, redline 2–1, phantom 2–1, lite 2–1). **Cyber lost 0–3** on the final
+pass: judges found its pulsing glow less calm than the old loop even after two reworks. That one
+unmet blind criterion is why `tools/motion_score.py` reports **99/100** (all other nine pillars
+are 10/10 and the hard gates pass); we did not overwrite the votes.

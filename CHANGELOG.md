@@ -10,7 +10,7 @@ Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is th
 - **Remembered live wallpaper:** `afterburn live on`/`next` writes `~/.local/state/afterburn/live-pref`, so theme switches select the new edition's signature loop through the theme-set hook. `afterburn live off` clears it. Nothing auto-plays without opt-in.
 - **Reduced motion reaches wallpapers:** with a remembered loop, `MOTION=reduced` swaps the playing loop to its companion still (`live-paused`), restores it on `MOTION=full`, and refuses `live on`/`next` while reduced with a clear message. `live off` always works.
 - **22-journey E2E suite** (added live-preference edition switching and reduced-motion pause/restore journeys) and unit tests for the preference.
-- **Motion budgets and FOSS encoding:** FFmpeg + libaom-av1, AV1 Main 10-bit (`yuv420p10le`), 1440×604, 24 fps, CRF 63, faststart, no audio. The nine loops total **0.20 MB** (198,030 bytes) against 26.26 MB for the 3.0 set — **≈133× smaller** — with a hard total cap of 262,604 bytes (one hundredth of 3.0) and per-loop caps in `tools/motion_budgets.json`. No new runtime daemon or dependency.
+- **Motion budgets and FOSS encoding:** FFmpeg + libaom-av1, AV1 Main 10-bit (`yuv420p10le`), 1440×604, 24 fps, libaom CRF 63 (CRF 59–60 on three complex loops), faststart, no audio. The nine loops total **0.25 MB** (248,026 bytes) against 26.26 MB for the 3.0 set — **≈106× smaller** — with a hard total cap of 262,604 bytes (one hundredth of 3.0) and per-loop caps in `tools/motion_budgets.json`. No new runtime daemon or dependency.
 
 ### Changed
 - Motion is encoded with libaom-av1 at CRF 63 from a raw last frame duplicated from frame 0. Decoded boundary noise at 320×134 is 0.56–1.94/255 (cap 2.5/255); this is first-keyframe vs last-inter quality noise, not a content jump.
@@ -21,6 +21,12 @@ Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is th
 ### Fixed
 - Overdrive motion setup no longer multiplies a low-res mask by a full-res box; the reflection flow now uses a low-res box.
 - Renderer output paths resolve correctly for edition source/staged/root copies.
+
+### Validation (3.1.0)
+- `python3 -m unittest discover -s tests` — full unit suite passes with zsh 5.9.2 (0 skipped); `tests/e2e` — 22 journeys OK.
+- `python3 tools/wallpapers/verify.py --check`, `tools/wallpapers/motion_bench.py --check`, `tools/motion_score.py` — pass; motion score **99/100** (blind pillar 9/10: Cyber lost 0–3; all other pillars 10/10).
+- FOSS AV1 set: 248,026 bytes total vs 26,260,446 bytes in 3.0 → **105.9× smaller**; local mpv software decode 5.0–5.7% of one core vs 11.0% for old Voltage H.264, RSS ~181 MB vs ~274 MB.
+- Live desktop: installed checkout fast-forwarded to 3.1.0, edition loop copies refreshed, `afterburn doctor` clean; OWE measurement was not isolated because a user `mpvpaper` matrix video is running.
 
 ## 3.0.0 — 2026-12-19
 
