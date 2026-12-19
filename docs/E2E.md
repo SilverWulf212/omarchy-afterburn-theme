@@ -1,6 +1,6 @@
 # End-to-end tests
 
-The twenty journeys in `tests/e2e/test_e2e.py` install and drive the real theme in a throwaway
+The twenty-two journeys in `tests/e2e/test_e2e.py` install and drive the real theme in a throwaway
 desktop. Run them from the repository root:
 
 ```bash
@@ -30,7 +30,7 @@ Each test gets a fresh temporary root with its own HOME and a restricted PATH ma
 stubs plus symlinks to coreutils. The real PATH is never used, so real desktop commands cannot run
 by accident.
 
-## The twenty scenarios
+## The twenty-two scenarios
 
 1. `test_01_fresh_full_stack_install` — fresh install writes the hook, six editions, shell lines, Lua glow, lock and state; `editions --json` reports the active base theme.
 2. `test_02_apply_and_reinstall_are_idempotent` — re-applying and re-running the installer do not duplicate lines or change results.
@@ -52,6 +52,8 @@ by accident.
 18. `test_18_subtle_pack_blocked_by_foreign_binary_still_glows` — an existing foreign `afterburn` binary is untouched, the subtle pack is skipped, and glow still applies and follows editions through the hook.
 19. `test_19_uninstall_twice_then_reinstall` — a second uninstall is harmless; a fresh reinstall creates each line and edition folder exactly once.
 20. `test_20_cli_works_without_an_installed_theme` — `version`, `help` and `completion` work in a blank HOME, while theme commands fail with a clear message and write nothing.
+21. `test_21_live_preference_follows_edition_switches` — opting in with `live on` is remembered; switching themes resumes each edition's signature loop; `live off` clears it and never auto-plays again.
+22. `test_22_reduced_motion_pauses_and_restores_remembered_live_loop` — `MOTION=reduced` swaps a playing loop for its companion still, refuses `live on`, survives theme switches silently, restores the loop on `MOTION=full`, and `live off` still works.
 
 ## Negative controls / mutants
 
@@ -62,4 +64,4 @@ mutant ran in a throwaway git clone, never in the working tree:
 - Mutant 2: `afterburn laptop on` did not set the saver flag → `test_06_heat_quiet_saver_laptop_survive_theme_round_trip` failed.
 - Mutant 3: the theme-set hook skipped restoring the previous cursor effect on leaving Afterburn → `test_04_theme_round_trip_and_stale_switches` failed.
 
-CI runs all twenty journeys as their own workflow step.
+CI runs all twenty-two journeys as their own workflow step.

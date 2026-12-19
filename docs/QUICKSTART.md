@@ -32,12 +32,12 @@ afterburn doctor    # read-only checkup: why effects might be off
 | afterburn-redline | #f30d21 | katana | Blood red at the limiter. Hold it. |
 | afterburn-voltage | #45e6f5 | lightning | Live wire on black glass. |
 
-Reduced motion: set `MOTION=reduced` in `~/.config/afterburn/afterburn.conf` (or `afterburn set MOTION reduced`). It disables border spin, cursor-fx animation and the fail flash. Default is `MOTION=full`.
+Reduced motion: set `MOTION=reduced` in `~/.config/afterburn/afterburn.conf` (or `afterburn set MOTION reduced`). It disables border spin, cursor-fx animation and the fail flash, pauses a remembered live wallpaper onto its still, and refuses `live on`/`next` until full. Default is `MOTION=full`.
 
 ## Everyday
 
 - `afterburn level cool|normal|hot` — heat level: border, shadow, optional wallpaper swap.
-- `afterburn live on|off|next` — switch to the live wallpaper loop, return to the still, or step to the next loop.
+- `afterburn live on|off|next` — switch to the live wallpaper loop, return to the still, or step to the next loop. `on` and `next` remember live motion so switching editions picks that edition's loop; `off` clears the preference. Motion is opt-in and is now 24 fps AV1 10-bit at 1440×604, about 105× smaller than the 3.0 loops; see [motion graphics](wallpapers/MOTION.md).
 - `afterburn quiet on|off` — fullscreen quiet: no shadow, no spin, cursor effect off.
 - `afterburn saver on|off` — power-saver mode; `afterburn laptop auto|on|off` sets laptop mode and saver.
 - `afterburn colors [--menu]` — preview the palette; `afterburn cursor-sync` re-checks the cursor effect against quiet, saver and the power profile.
@@ -53,7 +53,7 @@ It restores your previous cursor effect, terminal, font, prompt and lock screen,
 ## Learn more
 
 - [Wallpaper gallery](wallpapers/GALLERY.md) — every still and live loop in `backgrounds/`.
-- [End-to-end tests](E2E.md) — the twenty real-install journeys and how to run them.
+- [End-to-end tests](E2E.md) — the twenty-two real-install journeys and how to run them.
 - [Performance](performance.md) — budgets and measurements.
 - [Repository README](../README.md) — full settings, editions, lock screen and wallpaper details.
 - [All wallpapers](../WALLPAPERS.md) — editions, sources and build notes.

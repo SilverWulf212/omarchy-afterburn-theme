@@ -2,6 +2,26 @@
 
 Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is the current release.
 
+## 3.1.0 — 2026-12-19
+
+### Added
+- **Layered motion graphics v4** for all nine live loops (three orange base loops + six edition signatures). The old global displacement/gamma breath is replaced by art-directed periodic layers: local bloom pulses, flowing light along the existing bright traces, particles/streaks/arcs, masked local heat warps, layered veil flows and paper shadows. The stills are unchanged and frame 0 is the companion still plus phase-zero layers.
+- **Motion manifests and verification:** `docs/wallpapers/motion_manifest.json` lists each loop's layers, focal geometry, protected boxes, duration and accent; `tools/wallpapers/motion_render.py` renders loops; `tools/wallpapers/motion_bench.py` measures size caps, decode speed, frame-0 fidelity and protected-zone drift; `tools/motion_score.py` scores ten motion pillars (100 checks); `docs/wallpapers/MOTION.md` documents the programs, budgets and rebuild commands.
+- **Remembered live wallpaper:** `afterburn live on`/`next` writes `~/.local/state/afterburn/live-pref`, so theme switches select the new edition's signature loop through the theme-set hook. `afterburn live off` clears it. Nothing auto-plays without opt-in.
+- **Reduced motion reaches wallpapers:** with a remembered loop, `MOTION=reduced` swaps the playing loop to its companion still (`live-paused`), restores it on `MOTION=full`, and refuses `live on`/`next` while reduced with a clear message. `live off` always works.
+- **22-journey E2E suite** (added live-preference edition switching and reduced-motion pause/restore journeys) and unit tests for the preference.
+- **Motion budgets and FOSS encoding:** FFmpeg + libaom-av1, AV1 Main 10-bit (`yuv420p10le`), 1440×604, 24 fps, CRF 63, faststart, no audio. The nine loops total **0.20 MB** (198,030 bytes) against 26.26 MB for the 3.0 set — **≈133× smaller** — with a hard total cap of 262,604 bytes (one hundredth of 3.0) and per-loop caps in `tools/motion_budgets.json`. No new runtime daemon or dependency.
+
+### Changed
+- Motion is encoded with libaom-av1 at CRF 63 from a raw last frame duplicated from frame 0. Decoded boundary noise at 320×134 is 0.56–1.94/255 (cap 2.5/255); this is first-keyframe vs last-inter quality noise, not a content jump.
+- `tools/wallpapers/verify.py` now validates AV1 Main 10-bit 1440×604 24 fps loops with a 2.5/255 decoded boundary cap (H.264 2560×1072 30 fps is retired).
+- `tools/wallpapers/render.py` now keeps edition stills and delegates motion to `motion_render.py`.
+- Version bumped to **3.1.0**.
+
+### Fixed
+- Overdrive motion setup no longer multiplies a low-res mask by a full-res box; the reflection flow now uses a low-res box.
+- Renderer output paths resolve correctly for edition source/staged/root copies.
+
 ## 3.0.0 — 2026-12-19
 
 ### Added

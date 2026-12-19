@@ -295,7 +295,7 @@ class Scorer:
     def check_release(self):
         p = "release"
         readme = self.read("README.md")
-        self.add(p, "version-3.0.0", self.read("VERSION").strip() == "3.0.0")
+        self.add(p, "version-3.x", bool(re.fullmatch(r"3\.\d+\.\d+", self.read("VERSION").strip())))
         self.add(p, "changelog-3.0.0", "## 3.0.0" in self.read("CHANGELOG.md"))
         ledger = self.read("docs/loop-v3.md")
         self.add(p, "ledger-exists", bool(ledger))

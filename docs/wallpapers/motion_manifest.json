@@ -1,0 +1,389 @@
+{
+  "schema": 1,
+  "title": "Afterburn motion programs",
+  "loops": {
+    "horizon": {
+      "edition": "afterburn",
+      "artwork": "horizon",
+      "still": "backgrounds/1-horizon.jpg",
+      "output": "backgrounds/9-horizon-live.mp4",
+      "duration_s": 8,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "sun_bloom_pulse",
+        "horizon_glow_pulse",
+        "grid_flow_waves",
+        "avenue_shimmer",
+        "floating_embers"
+      ],
+      "focal": [
+        "sun around x=0.50 y=0.37",
+        "perspective floor grid y>0.55"
+      ],
+      "protected": [
+        "upper-left and upper-right sky",
+        "top 30% of frame"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.3,
+          0.3
+        ],
+        [
+          0.7,
+          0.0,
+          1.0,
+          0.3
+        ]
+      ],
+      "accent": "#f59145",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "nozzle": {
+      "edition": "afterburn",
+      "artwork": "nozzle",
+      "still": "backgrounds/4-nozzle.jpg",
+      "output": "backgrounds/7-nozzle-live.mp4",
+      "duration_s": 8,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "tunnel_glow_breath",
+        "radial_bright_flow",
+        "expanding_shock_rings",
+        "throat_pulse",
+        "tunnel_sparks",
+        "local_heat_warp"
+      ],
+      "focal": [
+        "nozzle throat around x=0.74 y=0.52"
+      ],
+      "protected": [
+        "left half negative space",
+        "top edge"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.4,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.1
+        ]
+      ],
+      "accent": "#f59145",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "ember": {
+      "edition": "afterburn",
+      "artwork": "ember",
+      "still": "backgrounds/6-ember.jpg",
+      "output": "backgrounds/8-ember-live.mp4",
+      "duration_s": 8,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "rock_glow_pulse",
+        "ember_core_breath",
+        "crack_light_flow",
+        "rising_embers",
+        "local_heat_warp"
+      ],
+      "focal": [
+        "glowing rock around x=0.70 y=0.66"
+      ],
+      "protected": [
+        "left half black negative space",
+        "top 35%"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.4,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3
+        ]
+      ],
+      "accent": "#f59145",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "cyber": {
+      "edition": "cyber",
+      "artwork": "phosphor-path",
+      "still": "tools/edition-extras/cyber/files/backgrounds/1-horizon.jpg",
+      "output": "tools/edition-extras/cyber/files/backgrounds/live-phosphor-path.mp4",
+      "duration_s": 12,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "path_pulse_wave",
+        "scan_wave",
+        "vanishing_glow",
+        "foreground_trace_glow",
+        "falling_data_motes",
+        "foreground_motes",
+        "local_path_warp"
+      ],
+      "focal": [
+        "green path from lower-left to vanishing point x=0.48 y=0.33"
+      ],
+      "protected": [
+        "left sky",
+        "top band",
+        "lower-left dark floor"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.12,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.1
+        ]
+      ],
+      "accent": "#54f545",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "voltage": {
+      "edition": "voltage",
+      "artwork": "resonance",
+      "still": "tools/edition-extras/voltage/files/backgrounds/1-horizon.jpg",
+      "output": "tools/edition-extras/voltage/files/backgrounds/live-resonance.mp4",
+      "duration_s": 12,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "thread_light_flow",
+        "charge_glow",
+        "reflection_glow",
+        "electric_arcs",
+        "thread_sparks"
+      ],
+      "focal": [
+        "glowing cyan threads x=0.28..0.94 y=0.12..0.85"
+      ],
+      "protected": [
+        "left margin",
+        "top-left dark sky",
+        "bottom corners"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.1,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.22,
+          0.15
+        ]
+      ],
+      "accent": "#45e6f5",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "overdrive": {
+      "edition": "overdrive",
+      "artwork": "midnight-ribbon",
+      "still": "tools/edition-extras/overdrive/files/backgrounds/1-horizon.jpg",
+      "output": "tools/edition-extras/overdrive/files/backgrounds/live-midnight-ribbon.mp4",
+      "duration_s": 12,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "ribbon_light_flow",
+        "arch_glow",
+        "floor_reflection_glow",
+        "reflection_drift",
+        "speed_streaks",
+        "rising_motes"
+      ],
+      "focal": [
+        "magenta ribbon x=0.08..0.92 y=0.44..0.64"
+      ],
+      "protected": [
+        "left sky",
+        "top band",
+        "bottom edge"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.08,
+          0.35
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.08
+        ]
+      ],
+      "accent": "#f545c9",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "redline": {
+      "edition": "redline",
+      "artwork": "crimson-turbine",
+      "still": "tools/edition-extras/redline/files/backgrounds/1-horizon.jpg",
+      "output": "tools/edition-extras/redline/files/backgrounds/live-crimson-turbine.mp4",
+      "duration_s": 12,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "ring_afterglow_rotation",
+        "blade_light_flow",
+        "turbine_glow",
+        "turbine_core_pulse",
+        "ring_arcs",
+        "turbine_sparks",
+        "local_heat_warp"
+      ],
+      "focal": [
+        "turbine ring around x=0.63 y=0.55"
+      ],
+      "protected": [
+        "left 30% black negative space",
+        "top corners"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.28,
+          1.0
+        ],
+        [
+          0.85,
+          0.0,
+          1.0,
+          0.25
+        ]
+      ],
+      "accent": "#f30d21",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "phantom": {
+      "edition": "phantom",
+      "artwork": "spectral-veil",
+      "still": "tools/edition-extras/phantom/files/backgrounds/1-horizon.jpg",
+      "output": "tools/edition-extras/phantom/files/backgrounds/live-spectral-veil.mp4",
+      "duration_s": 12,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "veil_flow_slow",
+        "veil_flow_mid",
+        "veil_flow_far",
+        "violet_glow_left",
+        "violet_glow_right",
+        "drifting_motes",
+        "rising_motes"
+      ],
+      "focal": [
+        "violet veil band from x=0.18..0.93 y=0.28..0.92"
+      ],
+      "protected": [
+        "top-left corner",
+        "top band",
+        "left margin"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.14,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.12
+        ]
+      ],
+      "accent": "#a14cf5",
+      "loop_type": "integer-periodic layered composite"
+    },
+    "lite": {
+      "edition": "lite",
+      "artwork": "heat-shield",
+      "still": "tools/edition-extras/lite/files/backgrounds/1-horizon.jpg",
+      "output": "tools/edition-extras/lite/files/backgrounds/live-heat-shield.mp4",
+      "duration_s": 12,
+      "fps": 24,
+      "width": 1440,
+      "height": 604,
+      "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
+      "layers": [
+        "paper_shadow_drift",
+        "contrail_ink_flow",
+        "contrail_warm_glide",
+        "ink_motes",
+        "light_motes"
+      ],
+      "focal": [
+        "contrail line x=0.30..0.96 y=0.20..0.82"
+      ],
+      "protected": [
+        "upper-left paper field",
+        "lower-left paper field",
+        "paper margins"
+      ],
+      "protected_boxes": [
+        [
+          0.0,
+          0.0,
+          0.26,
+          1.0
+        ],
+        [
+          0.0,
+          0.82,
+          1.0,
+          1.0
+        ]
+      ],
+      "accent": "#c2410c",
+      "loop_type": "integer-periodic layered composite"
+    }
+  }
+}

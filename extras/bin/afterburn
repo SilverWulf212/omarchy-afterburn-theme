@@ -368,6 +368,7 @@ cmd_apply() {
   # (the watcher only decides for LAPTOP_MODE=auto).
   case ${LAPTOP_MODE:-auto} in on|off) state_set saver "$LAPTOP_MODE" ;; esac
   apply_visuals
+  motion_wallpaper_sync
 }
 
 # cursor-fx helpers. quiet, saver and the power profile decide the cursor effect:
@@ -723,6 +724,9 @@ cmd_live() {
   local action=${1:-} dir cur target base is_loop=0 i
   local -a loops=()
   case $action in on|off|next) ;; *) die "usage: afterburn live on|off|next" ;; esac
+  if [[ $action != off ]] && ab_motion_reduced "$CONF"; then
+    die "motion is reduced (MOTION=reduced); set MOTION=full before playing live wallpapers"
+  fi
   is_afterburn || die "live wallpaper control is for Afterburn themes (active theme: ${THEME_NAME:-unknown})"
   dir=$(live_dir) || die "no background folder at $CUR_THEME/backgrounds (run: omarchy theme set afterburn)"
   mapfile -t loops < <(live_loops "$dir")
@@ -734,6 +738,7 @@ cmd_live() {
     on)
       (( ${#loops[@]} )) || die "no live loops in $dir"
       if (( is_loop )); then
+        mkdir -p "$STATE" && printf 'on\n' > "$STATE/live-pref"
         printf 'live: already live: %s\n' "$(basename -- "$cur")"
         return 0
       fi
@@ -745,6 +750,7 @@ cmd_live() {
       ;;
     off)
       if (( ! is_loop )); then
+        rm -f "$STATE/live-pref" "$STATE/live-paused"
         printf 'live: already on a still wallpaper\n'
         return 0
       fi
@@ -762,6 +768,7 @@ cmd_live() {
         done
       fi
       if [[ $target == "$cur" ]]; then
+        mkdir -p "$STATE" && printf 'on\n' > "$STATE/live-pref"
         printf 'live: already live: %s\n' "$(basename -- "$cur")"
         return 0
       fi
@@ -769,11 +776,45 @@ cmd_live() {
   esac
   command -v omarchy-theme-bg-set >/dev/null 2>&1 || die "omarchy-theme-bg-set not found"
   omarchy-theme-bg-set "$target" || die "could not set wallpaper: $target"
+  if [[ $action == off ]]; then
+    rm -f "$STATE/live-pref" "$STATE/live-paused"
+  else
+    mkdir -p "$STATE" && printf 'on\n' > "$STATE/live-pref"
+    [[ $action == next ]] || rm -f "$STATE/live-paused"
+  fi
   base=$(basename -- "$target")
   if [[ $action == off ]]; then
     printf 'live: off (%s)\n' "$base"
   else
     printf 'live: %s (%s)\n' "$action" "$base"
+  fi
+}
+
+# Keep the remembered live wallpaper in step with reduced motion and theme switches.
+# Opt-in only: nothing changes unless `afterburn live on|next` has written live-pref.
+motion_wallpaper_sync() {
+  is_afterburn || return 0
+  [[ -f $STATE/live-pref ]] || return 0
+  local dir cur target
+  dir=$(live_dir) || return 0
+  cur=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || cur=
+  [[ -n $cur && -f $cur && $(dirname -- "$cur") == "$dir" ]] || return 0
+  if ab_motion_reduced "$CONF"; then
+    if live_is_video "$cur"; then
+      target=$(live_target_for_loop "$dir" "$cur") || return 0
+      if command -v omarchy-theme-bg-set >/dev/null 2>&1 && omarchy-theme-bg-set "$target" >/dev/null 2>&1; then
+        mkdir -p "$STATE" && printf '1\n' > "$STATE/live-paused"
+      fi
+    fi
+  elif [[ -f $STATE/live-paused ]]; then
+    if live_is_video "$cur"; then
+      rm -f "$STATE/live-paused"
+    else
+      target=$(live_target_for_still "$dir" "$cur") || return 0
+      if command -v omarchy-theme-bg-set >/dev/null 2>&1 && omarchy-theme-bg-set "$target" >/dev/null 2>&1; then
+        rm -f "$STATE/live-paused"
+      fi
+    fi
   fi
 }
 

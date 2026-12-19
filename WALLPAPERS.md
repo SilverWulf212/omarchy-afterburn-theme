@@ -2,7 +2,7 @@
 
 # Afterburn theme wallpapers
 
-These are the actual desktop backgrounds in this public theme repository, not the website previews. Open a JPG or MP4 link and use GitHub's **Download raw file** control to save the original. The edition stills are 3440×1440; signature live loops are 2560×1072, 30 fps, twelve seconds, H.264, silent. Orange live loops are eight seconds.
+These are the actual desktop backgrounds in this public theme repository, not the website previews. Open a JPG or MP4 link and use GitHub's **Download raw file** control to save the original. The edition stills are 3440×1440; signature live loops are 1440×604, 24 fps, twelve seconds, AV1 Main 10-bit, silent. All nine loops together are about 0.20 MB. Orange live loops are eight seconds.
 
 ![Five signature edition wallpapers](docs/wallpapers/preview.jpg)
 

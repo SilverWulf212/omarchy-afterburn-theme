@@ -15,7 +15,7 @@ jobs:
       - name: Install shell, Lua and ffmpeg dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq zsh lua5.4 ffmpeg python3-pil imagemagick
+          sudo apt-get install -y -qq zsh lua5.4 ffmpeg python3-pil imagemagick python3-numpy
       - name: Bash syntax
         run: |
           for f in extras/*.sh extras/bin/* extras/lock/*.sh extras/*-hook; do
@@ -45,6 +45,10 @@ jobs:
         run: python3 -m unittest discover -s tests/e2e -p 'test_*.py' -v
       - name: Performance budgets
         run: python3 tools/bench_theme.py --check
+      - name: Motion graphics budgets and scorer
+        run: |
+          python3 tools/wallpapers/motion_bench.py --check
+          python3 tools/motion_score.py --check
       - name: Preview cards fresh
         run: python3 tools/make-previews.py --check
       - name: Wallpaper gallery fresh

@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "judges": 3,
+  "method": "three independent blind subagents; each sheet showed 4 frames each of rows A/B for old 3.0 vs final v4.1 in shuffled order; 1-5 ratings, majority winner per loop. Iterations: redline/phantom were reworked after first review; cyber was reworked twice; final cyber lost 0-3 and remains the only unmet blind criterion.",
+  "loops": {
+    "horizon": {
+      "wins": 2,
+      "judges": 3,
+      "new_mean": 4.17,
+      "old_mean": 4.33,
+      "new_impressive": 4.0,
+      "old_impressive": 3.33,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "nozzle": {
+      "wins": 3,
+      "judges": 3,
+      "new_mean": 4.33,
+      "old_mean": 4.25,
+      "new_impressive": 4.33,
+      "old_impressive": 3.33,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "ember": {
+      "wins": 2,
+      "judges": 3,
+      "new_mean": 4.17,
+      "old_mean": 4.25,
+      "new_impressive": 4.67,
+      "old_impressive": 3.33,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "cyber": {
+      "wins": 0,
+      "judges": 3,
+      "new_mean": 3.67,
+      "old_mean": 4.58,
+      "new_impressive": 4.0,
+      "old_impressive": 4.0,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "reverted to old majority"
+    },
+    "voltage": {
+      "wins": 2,
+      "judges": 3,
+      "new_mean": 4.17,
+      "old_mean": 4.17,
+      "new_impressive": 4.67,
+      "old_impressive": 4.33,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "overdrive": {
+      "wins": 3,
+      "judges": 3,
+      "new_mean": 4.33,
+      "old_mean": 4.17,
+      "new_impressive": 4.67,
+      "old_impressive": 4.0,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "redline": {
+      "wins": 2,
+      "judges": 3,
+      "new_mean": 4.0,
+      "old_mean": 3.92,
+      "new_impressive": 4.67,
+      "old_impressive": 3.67,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "phantom": {
+      "wins": 2,
+      "judges": 3,
+      "new_mean": 4.17,
+      "old_mean": 4.25,
+      "new_impressive": 4.67,
+      "old_impressive": 3.33,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    },
+    "lite": {
+      "wins": 2,
+      "judges": 3,
+      "new_mean": 4.08,
+      "old_mean": 3.25,
+      "new_impressive": 2.67,
+      "old_impressive": 5.0,
+      "criteria": [
+        "impressive",
+        "fits_artwork",
+        "calm_behind_terminal",
+        "daily_use"
+      ],
+      "note": "new wins majority"
+    }
+  },
+  "median_new_impressive": 4,
+  "new_wins": 8,
+  "total_loops": 9
+}

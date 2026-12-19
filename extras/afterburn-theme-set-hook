@@ -131,6 +131,11 @@ if ab_is_afterburn "$THEME"; then
     hyprctl reload >/dev/null 2>&1 || true
   fi
   still_current || exit 0
+  # Remembered live wallpaper: opt-in via `afterburn live on|next`; follow each edition when
+  # motion is not reduced. The command is idempotent and leaves a user's non-theme wallpaper alone.
+  if [[ -f $STATE_DIR/live-pref && -n $AFTERBURN ]] && ! { declare -F ab_motion_reduced >/dev/null && ab_motion_reduced; }; then
+    "$AFTERBURN" live on >/dev/null 2>&1 || true
+  fi
   systemctl --user restart afterburn-watch.service >/dev/null 2>&1 || true
 else
   systemctl --user stop afterburn-watch.service >/dev/null 2>&1 || true

@@ -4,7 +4,7 @@
 
 **Orange-on-black cyber theme for [Omarchy](https://omarchy.org).** Ember-gradient window borders with a soft orange glow, animated ember cursors in Ghostty, and nineteen wallpapers: eleven stills and eight live loops across all six colours. Comes in six colours, each with its own personality: Afterburn (orange), Voltage (cyan), Cyber (green), Overdrive (magenta), Redline (red) and Phantom (violet). See [Editions](#editions).
 
-> **New here? Start with the [60-second quickstart](docs/QUICKSTART.md).** It covers install, `afterburn status` / `doctor`, picking an edition, everyday commands, reduced motion and undo. Deeper references: [performance budgets](docs/performance.md), [end-to-end tests](docs/E2E.md), [wallpaper gallery](docs/wallpapers/GALLERY.md), [preview generator](previews/README.md).
+> **New here? Start with the [60-second quickstart](docs/QUICKSTART.md).** It covers install, `afterburn status` / `doctor`, picking an edition, everyday commands, reduced motion and undo. Deeper references: [performance budgets](docs/performance.md), [end-to-end tests](docs/E2E.md), [wallpaper gallery](docs/wallpapers/GALLERY.md), [motion graphics](docs/wallpapers/MOTION.md), [preview generator](previews/README.md).
 
 ## Preview gallery
 

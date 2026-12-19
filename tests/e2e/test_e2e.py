@@ -650,6 +650,70 @@ class E2E(unittest.TestCase):
         self.assertNotIn("Traceback", r.stderr)
         self.assertEqual(list(blank.rglob("*")), [], "read-only commands wrote into a blank HOME")
 
+    # 21 ----------------------------------------------------------------------------------------
+    def test_21_live_preference_follows_edition_switches(self):
+        self.install()
+        d = self.d
+        cur_bg = d.home / ".local/state/omarchy/current/background"
+        d.run(["omarchy", "theme", "set", "afterburn"])
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "1-horizon.jpg")
+        # No preference before opting in: switching editions leaves the still alone.
+        d.run(["omarchy", "theme", "set", "afterburn-cyber"])
+        self.assertFalse(os.path.basename(os.path.realpath(cur_bg)).endswith(".mp4"))
+        self.assertFalse((d.state_dir / "live-pref").exists())
+        # Opt in on Cyber: remembered and playing.
+        r = d.cli("live", "on")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((d.state_dir / "live-pref").read_text().strip(), "on")
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "live-phosphor-path.mp4")
+        # Switching to Voltage resumes Voltage's own loop without another command.
+        d.run(["omarchy", "theme", "set", "afterburn-voltage"])
+        self.assertEqual((d.home / ".local/state/omarchy/current/theme.name").read_text().strip(), "afterburn-voltage")
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "live-resonance.mp4")
+        # Back to base picks the matching base loop for the default still.
+        d.run(["omarchy", "theme", "set", "afterburn"])
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "9-horizon-live.mp4")
+        # Opt out: back to still and no preference remains for future switches.
+        r = d.cli("live", "off")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((d.state_dir / "live-pref").exists())
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "1-horizon.jpg")
+        d.run(["omarchy", "theme", "set", "afterburn-redline"])
+        self.assertFalse(os.path.basename(os.path.realpath(cur_bg)).endswith(".mp4"))
+
+    # 22 ----------------------------------------------------------------------------------------
+    def test_22_reduced_motion_pauses_and_restores_remembered_live_loop(self):
+        self.install()
+        d = self.d
+        cur_bg = d.home / ".local/state/omarchy/current/background"
+        d.run(["omarchy", "theme", "set", "afterburn"])
+        self.assertEqual(d.cli("live", "on").returncode, 0)
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "9-horizon-live.mp4")
+        # Reduced motion swaps the playing loop for its companion still and records the pause.
+        r = d.cli("set", "MOTION", "reduced")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "1-horizon.jpg")
+        self.assertTrue((d.state_dir / "live-paused").is_file())
+        # Explicit play is refused while reduced; nothing changes.
+        r = d.cli("live", "on")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("motion is reduced", r.stderr)
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "1-horizon.jpg")
+        # Switching themes while reduced does not auto-play loops.
+        d.run(["omarchy", "theme", "set", "afterburn-lite"])
+        self.assertFalse(os.path.basename(os.path.realpath(cur_bg)).endswith(".mp4"))
+        # Returning to full restores the loop for the now-active edition and clears the pause.
+        r = d.cli("set", "MOTION", "full")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(os.path.basename(os.path.realpath(cur_bg)), "live-heat-shield.mp4")
+        self.assertFalse((d.state_dir / "live-paused").exists())
+        # live off still works in reduced mode and clears the preference.
+        d.cli("set", "MOTION", "reduced")
+        r = d.cli("live", "off")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((d.state_dir / "live-pref").exists())
+        self.assertFalse((d.state_dir / "live-paused").exists())
+
 
 def pty_run(d, argv, keys, extra_env=None, wrapper_setup=None):
     """Run an interactive shell in a pty, feed keys after the first prompt, return all output."""
