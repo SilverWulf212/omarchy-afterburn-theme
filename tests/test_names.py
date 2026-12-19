@@ -79,7 +79,17 @@ class EditionList(unittest.TestCase):
         self.assertFalse((themes / "afterburn-lite2").exists())
 
 
-@unittest.skipUnless(shutil.which("magick") and shutil.which("fc-match"), "build tools not installed")
+def _build_tools_ready():
+    """make-editions.sh needs ImageMagick and the JetBrainsMono Nerd Font (not just any JetBrains Mono)."""
+    if not (shutil.which("magick") and shutil.which("fc-match")):
+        return False
+    r = subprocess.run(["fc-match", "-f", "%{file}", "JetBrainsMono Nerd Font:style=Bold"],
+                       capture_output=True, text=True)
+    path = r.stdout.strip()
+    return r.returncode == 0 and "JetBrains" in path and pathlib.Path(path).is_file()
+
+
+@unittest.skipUnless(_build_tools_ready(), "ImageMagick or JetBrainsMono Nerd Font not installed")
 class BuildScript(unittest.TestCase):
     def test_a_folder_with_no_row_fails_the_build_loudly(self):
         root = pathlib.Path(__import__("tempfile").mkdtemp(prefix="afterburn-build-"))
