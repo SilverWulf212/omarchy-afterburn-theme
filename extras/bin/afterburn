@@ -14,7 +14,9 @@
 #   afterburn laptop auto|on|off      LAPTOP_MODE; on/off also switch saver
 #   afterburn colors [--menu]         palette: swatches on a tty, Omarchy menu otherwise
 #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
-#   afterburn live on|off|next        live wallpapers: switch to live loop, return to still, or step next
+#   afterburn motion                  open the wallpaper and motion menu
+#   afterburn motion ACTION           slow|normal|still|toggle|next|reduced|full|status
+#   afterburn live on|off|next        play, return to the still, or step to the next loop
 #   afterburn editions [--json]       list Afterburn editions: accent, cursor effect, tagline, installed, active
 #   afterburn version                 print the Afterburn version (also --version, -V)
 #   afterburn completion bash|zsh     print shell completion for bash or zsh
@@ -55,7 +57,7 @@ cmd_completion() {
       cat <<'EOF'
 _afterburn() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
-  local cmds="status doctor get set unset apply level quiet saver laptop colors locate live editions cursor-sync version completion help"
+  local cmds="status doctor get set unset apply level quiet saver laptop colors locate live motion editions cursor-sync version completion help"
   local keys="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX MOTION"
   if (( COMP_CWORD == 1 )); then
     COMPREPLY=( $(compgen -W "$cmds" -- "$cur") )
@@ -65,7 +67,8 @@ _afterburn() {
     level)       COMPREPLY=( $(compgen -W "cool normal hot" -- "$cur") ) ;;
     quiet|saver) COMPREPLY=( $(compgen -W "on off" -- "$cur") ) ;;
     laptop)      COMPREPLY=( $(compgen -W "auto on off" -- "$cur") ) ;;
-    live)        COMPREPLY=( $(compgen -W "on off next" -- "$cur") ) ;;
+    live)        COMPREPLY=( $(compgen -W "on off next toggle slow normal" -- "$cur") ) ;;
+    motion)      COMPREPLY=( $(compgen -W "slow normal still toggle next reduced full status" -- "$cur") ) ;;
     completion)  COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ) ;;
     colors)      COMPREPLY=( $(compgen -W "--menu" -- "$cur") ) ;;
     editions)    COMPREPLY=( $(compgen -W "--json" -- "$cur") ) ;;
@@ -97,7 +100,8 @@ _afterburn() {
     'laptop:laptop mode (auto on off)'
     'colors:colour palette picker'
     'locate:US ZIP to lat/lon'
-    'live:live wallpaper (on off next)'
+    'motion:control playback and reduced motion'
+    'live:live wallpaper (on off next toggle slow normal)'
     'editions:list Afterburn editions (--json)'
     'version:print the Afterburn version'
     'completion:print shell completion (bash zsh)'
@@ -115,7 +119,8 @@ _afterburn() {
         level) _values 'heat level' cool normal hot ;;
         quiet|saver) _values 'mode' on off ;;
         laptop) _values 'laptop mode' auto on off ;;
-        live) _values 'live wallpaper' on off next ;;
+        live) _values 'live wallpaper' on off next toggle slow normal ;;
+        motion) _values 'motion' slow normal still toggle next reduced full status ;;
         completion) _values 'shell' bash zsh ;;
         colors) _values 'option' --menu ;;
         editions) _values 'option' --json ;;
@@ -289,6 +294,46 @@ state_set() { mkdir -p "$STATE"; printf '%s\n' "$2" > "$STATE/$1"; }
 flag_on()   { [[ $(state_get "$1" off) == on ]]; }
 effective_quiet() { flag_on quiet || flag_on saver; }
 
+# Wait for the menu before taking the command lock. A user can leave it open
+# while the watcher changes state or a different theme becomes active.
+motion_menu() {
+  command -v omarchy-menu-select >/dev/null || die "use afterburn motion slow|normal|still|next|reduced|full"
+  local choice rc result
+  local -a rows=("Still wallpaper")
+  if ab_motion_reduced "$CONF"; then
+    rows+=("Full motion")
+  else
+    rows+=("Slow playback  ·  ½×" "Normal playback  ·  1×" "Next wallpaper" "Reduced motion")
+  fi
+  choice=$(omarchy-menu-select "Afterburn · $(live_status)" "${rows[@]}")
+  rc=$?
+  (( rc == 1 )) && return 0
+  (( rc == 0 )) || die "menu failed (exit $rc)"
+  case $choice in
+    "Still wallpaper") choice=still ;;
+    "Slow playback"*) choice=slow ;;
+    "Normal playback"*) choice=normal ;;
+    "Next wallpaper") choice=next ;;
+    "Reduced motion") choice=reduced ;;
+    "Full motion") choice=full ;;
+    *) return 0 ;;
+  esac
+  result=$("$AB_SELF" motion "$choice" 2>&1) && { printf '%s\n' "$result"; return 0; }
+  command -v notify-send >/dev/null && notify-send "Afterburn motion" "$result"
+  die "$result"
+}
+
+if [[ ${1:-} == motion ]]; then
+  (( $# <= 2 )) || die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|status]"
+  case ${2:-} in
+    reduced|full) set -- set MOTION "$2" ;;
+    still) set -- live off ;;
+    slow|normal|toggle|next) set -- live "$2" ;;
+    status|""|--menu) ;; # dispatched below, read-only
+    *) die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|status]" ;;
+  esac
+fi
+
 # Commands that change something run one at a time: the watcher's three loops, the theme-set hook and you can
 # start them together, and two at once could each save the other's state as yours. Taken before the theme name is
 # read, so a command that waited sees the theme as it is now. Reading commands never wait.
@@ -419,10 +464,13 @@ apply_extra() {
         cursor-fx "$CURSOR_FX" >/dev/null 2>&1 || return 0
       fi
       printf '%s\n' "$CURSOR_FX" > "$STATE/cursor-fx-set" ;;
-    EMBER_STYLE)
-      [[ -f $STATE/lock-embers && -f $LOCK_SH ]] || return 0
-      bash "$LOCK_SH" recolor "$AB_FLARE" "$AB_EMBER" "$AB_RUST" "$EMBER_STYLE" >/dev/null 2>&1 || true ;;
-    MOTION)
+    EMBER_STYLE|MOTION)
+      if [[ -f $STATE/lock-embers && -f $LOCK_SH ]]; then
+        local style=$EMBER_STYLE
+        [[ $MOTION != reduced ]] || style=still
+        bash "$LOCK_SH" recolor "$AB_FLARE" "$AB_EMBER" "$AB_RUST" "$style" >/dev/null || die "lock motion update failed"
+      fi
+      [[ $1 == MOTION ]] || return 0
       command -v cursor-fx >/dev/null 2>&1 || return 0
       mkdir -p "$STATE"
       if [[ $MOTION == reduced ]]; then
@@ -430,7 +478,7 @@ apply_extra() {
         cursor-fx off >/dev/null 2>&1 || true
         printf 'off\n' > "$STATE/cursor-fx-set"
       else
-        cfx_sync
+        effective_quiet && return 0
         ab_effective CURSOR_FX "$THEME_NAME"; cursor-fx "$AB_VAL" >/dev/null 2>&1 || true
         printf '%s\n' "$AB_VAL" > "$STATE/cursor-fx-set"
       fi ;;
@@ -512,6 +560,7 @@ cmd_status() {
     echo "cursor:   (cursor-fx not installed)"
   fi
   if ab_motion_reduced "$CONF"; then echo "motion:   reduced"; else echo "motion:   full"; fi
+  live_status
   echo
   echo "config: $CONF"
   local k
@@ -566,6 +615,8 @@ cmd_doctor() {
   echo "quiet:      $(mode_line quiet)"
   echo "saver:      $(mode_line saver)"
   echo "laptop:     LAPTOP_MODE=$LAPTOP_MODE"
+  live_status
+  echo "half speed: $(command -v ffmpeg >/dev/null && echo available || echo 'requires ffmpeg')"
   echo "power supplies in $POWER_DIR:"
   for d in "$POWER_DIR"/*; do
     [[ -d $d ]] || continue
@@ -682,7 +733,17 @@ live_target_for_still() { # live_target_for_still DIR STILL
 }
 
 live_target_for_loop() { # live_target_for_loop DIR LOOP
-  local dir=$1 cur=$2 base stem art cand
+  local dir=$1 cur=$2 base stem art cand saved
+  # Some stills share a single edition loop. Keep the actual starting image
+  # for on/off and reduced motion, without accepting paths from the state file.
+  saved=$(state_get live-origin "")
+  if [[ $saved == "$THEME_NAME/${cur##*/}/"* ]]; then
+    cand=${saved##*/}
+    if [[ $cand =~ ^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$ && -f $dir/$cand ]]; then
+      printf '%s\n' "$dir/$cand"
+      return 0
+    fi
+  fi
   local -a stills=()
   base=$(basename -- "$cur")
   stem=${base%.*}
@@ -720,101 +781,132 @@ live_target_for_loop() { # live_target_for_loop DIR LOOP
   printf '%s\n' "${stills[0]}"
 }
 
-cmd_live() {
-  local action=${1:-} dir cur target base is_loop=0 i
-  local -a loops=()
-  case $action in on|off|next) ;; *) die "usage: afterburn live on|off|next" ;; esac
-  if [[ $action != off ]] && ab_motion_reduced "$CONF"; then
-    die "motion is reduced (MOTION=reduced); set MOTION=full before playing live wallpapers"
+# A slow file is the same compressed frames with twice the display time. Resolve
+# it back to its original so next, still and reduced motion use the same pairs.
+live_current() {
+  local dir=$1 path parent
+  path=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || return 1
+  [[ -f $path && -f $dir/${path##*/} ]] || return 1
+  parent=${path%/*}
+  if [[ $parent != "$dir" && $parent != "$STATE/slow/$THEME_NAME" ]]; then
+    [[ $parent == "$(realpath -m "$(heat_wall_dir cool)")" ||
+       $parent == "$(realpath -m "$(heat_wall_dir hot)")" ]] || return 1
   fi
-  is_afterburn || die "live wallpaper control is for Afterburn themes (active theme: ${THEME_NAME:-unknown})"
-  dir=$(live_dir) || die "no background folder at $CUR_THEME/backgrounds (run: omarchy theme set afterburn)"
-  mapfile -t loops < <(live_loops "$dir")
-  cur=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || cur=
-  [[ -n $cur && -f $cur ]] || cur=
-  if [[ -n $cur && $(dirname -- "$cur") != "$dir" ]]; then cur=; fi
-  if [[ -n $cur ]] && live_is_video "$cur"; then is_loop=1; fi
-  case $action in
-    on)
-      (( ${#loops[@]} )) || die "no live loops in $dir"
-      if (( is_loop )); then
-        mkdir -p "$STATE" && printf 'on\n' > "$STATE/live-pref"
-        printf 'live: already live: %s\n' "$(basename -- "$cur")"
-        return 0
-      fi
-      if [[ -n $cur ]]; then
-        target=$(live_target_for_still "$dir" "$cur") || die "no live loop matches $(basename -- "$cur")"
-      else
-        target=${loops[0]}
-      fi
-      ;;
-    off)
-      if (( ! is_loop )); then
-        rm -f "$STATE/live-pref" "$STATE/live-paused"
-        printf 'live: already on a still wallpaper\n'
-        return 0
-      fi
-      target=$(live_target_for_loop "$dir" "$cur") || die "no still matches $(basename -- "$cur")"
-      ;;
-    next)
-      (( ${#loops[@]} )) || die "no live loops in $dir"
-      target=${loops[0]}
-      if (( is_loop )); then
-        for i in "${!loops[@]}"; do
-          if [[ ${loops[$i]} == "$cur" ]]; then
-            target=${loops[$(((i + 1) % ${#loops[@]}))]}
-            break
-          fi
-        done
-      fi
-      if [[ $target == "$cur" ]]; then
-        mkdir -p "$STATE" && printf 'on\n' > "$STATE/live-pref"
-        printf 'live: already live: %s\n' "$(basename -- "$cur")"
-        return 0
-      fi
-      ;;
-  esac
-  command -v omarchy-theme-bg-set >/dev/null 2>&1 || die "omarchy-theme-bg-set not found"
-  omarchy-theme-bg-set "$target" || die "could not set wallpaper: $target"
-  if [[ $action == off ]]; then
-    rm -f "$STATE/live-pref" "$STATE/live-paused"
-  else
-    mkdir -p "$STATE" && printf 'on\n' > "$STATE/live-pref"
-    [[ $action == next ]] || rm -f "$STATE/live-paused"
-  fi
-  base=$(basename -- "$target")
-  if [[ $action == off ]]; then
-    printf 'live: off (%s)\n' "$base"
-  else
-    printf 'live: %s (%s)\n' "$action" "$base"
-  fi
+  printf '%s/%s\n' "$dir" "${path##*/}"
 }
 
-# Keep the remembered live wallpaper in step with reduced motion and theme switches.
-# Opt-in only: nothing changes unless `afterburn live on|next` has written live-pref.
+live_status() {
+  local path mode=still
+  path=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || path=
+  if [[ ! -f $path ]]; then
+    echo "wallpaper: unavailable"
+    return
+  fi
+  if live_is_video "$path"; then
+    mode=normal
+    [[ ${path%/*} != "$STATE/slow/$THEME_NAME" ]] || mode=slow
+  elif [[ -f $STATE/live-paused ]]; then
+    mode=paused
+  fi
+  printf 'wallpaper: %s (%s)\n' "$mode" "${path##*/}"
+}
+
+live_slow() {
+  local src=$1 folder="$STATE/slow/$THEME_NAME" out tmp
+  [[ $THEME_NAME =~ ^afterburn(-[a-z0-9-]+)?$ && $src == *.mp4 ]] || return 1
+  out="$folder/${src##*/}"
+  if [[ ! -s $out || $src -nt $out ]]; then
+    command -v ffmpeg >/dev/null || { echo "slow motion requires ffmpeg" >&2; return 1; }
+    mkdir -p "$folder" || return 1
+    tmp=$(mktemp "$folder/.retime.XXXXXXXX.mp4") || return 1
+    if ! ffmpeg -nostdin -loglevel error -y -i "$src" -map 0:v:0 -c copy \
+        -bsf:v 'setts=pts=PTS*2:dts=DTS*2:duration=DURATION*2' -movflags +faststart "$tmp" ||
+        ! mv -f -- "$tmp" "$out"; then
+      rm -f -- "$tmp"
+      return 1
+    fi
+  fi
+  printf '%s\n' "$out"
+}
+
+cmd_live() {
+  local action=${1:-} dir cur target speed=on is_loop=0 i
+  local -a loops=()
+  [[ $# == 1 ]] || die "usage: afterburn live on|off|next|toggle|slow|normal"
+  case $action in on|off|next|toggle|slow|normal) ;; *) die "usage: afterburn live on|off|next|toggle|slow|normal" ;; esac
+  is_afterburn || die "live wallpaper control is for Afterburn themes (active theme: ${THEME_NAME:-unknown})"
+  dir=$(live_dir) || die "no background folder at $CUR_THEME/backgrounds (run: omarchy theme set afterburn)"
+  cur=$(live_current "$dir") || cur=
+  # An automatic hook must never replace a personal wallpaper.
+  if [[ ${AB_AUTO_LIVE:-} == 1 && -z $cur ]]; then return 0; fi
+  if live_is_video "$cur"; then is_loop=1; fi
+  if [[ $action == toggle ]]; then
+    if (( is_loop )); then action=off; else action=on; fi
+  fi
+  if [[ $action == off ]]; then
+    if (( ! is_loop )); then
+      rm -f "$STATE/live-pref" "$STATE/live-paused" "$STATE/live-origin"
+      printf 'live: already on a still wallpaper\n'
+      return 0
+    fi
+    target=$(live_target_for_loop "$dir" "$cur") || die "no still matches $cur"
+  else
+    if ab_motion_reduced "$CONF"; then
+      die "motion is reduced (MOTION=reduced). Run afterburn motion full before playing live wallpapers"
+    fi
+    [[ $(state_get live-pref on) != slow ]] || speed=slow
+    case $action in slow) speed=slow ;; normal) speed=on ;; esac
+    mapfile -t loops < <(live_loops "$dir")
+    (( ${#loops[@]} )) || die "no live loops in $dir"
+    if [[ $action == next ]]; then
+      target=${loops[0]}
+      for i in "${!loops[@]}"; do
+        if [[ ${loops[$i]} == "$cur" ]]; then
+          target=${loops[$(((i + 1) % ${#loops[@]}))]}
+          break
+        fi
+      done
+    elif (( is_loop )); then
+      target=$cur
+    else
+      target=$(live_target_for_still "$dir" "$cur") || die "no live loop matches $cur"
+    fi
+    if [[ $speed == slow ]]; then
+      target=$(live_slow "$target") || die "could not prepare half-speed wallpaper"
+    fi
+  fi
+  if [[ $target -ef $CUR_BG_LINK ]]; then
+    printf 'live: already live: %s\n' "${target##*/}"
+  else
+    command -v omarchy-theme-bg-set >/dev/null 2>&1 || die "omarchy-theme-bg-set not found"
+    omarchy-theme-bg-set "$target" || die "could not set wallpaper: $target"
+    printf 'live: %s (%s)\n' "$action" "${target##*/}"
+  fi
+  if [[ $action == off ]]; then
+    rm -f "$STATE/live-pref" "$STATE/live-origin"
+  else
+    if [[ $action == next && ${target##*/} != "${cur##*/}" ]] || [[ -z $cur ]]; then
+      rm -f "$STATE/live-origin"
+    elif (( ! is_loop )); then
+      state_set live-origin "$THEME_NAME/${target##*/}/${cur##*/}" || die "could not remember starting wallpaper"
+    fi
+    state_set live-pref "$speed" || die "could not save wallpaper preference"
+  fi
+  rm -f "$STATE/live-paused"
+}
+
 motion_wallpaper_sync() {
-  is_afterburn || return 0
   [[ -f $STATE/live-pref ]] || return 0
   local dir cur target
   dir=$(live_dir) || return 0
-  cur=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || cur=
-  [[ -n $cur && -f $cur && $(dirname -- "$cur") == "$dir" ]] || return 0
+  cur=$(live_current "$dir") || return 0
   if ab_motion_reduced "$CONF"; then
-    if live_is_video "$cur"; then
-      target=$(live_target_for_loop "$dir" "$cur") || return 0
-      if command -v omarchy-theme-bg-set >/dev/null 2>&1 && omarchy-theme-bg-set "$target" >/dev/null 2>&1; then
-        mkdir -p "$STATE" && printf '1\n' > "$STATE/live-paused"
-      fi
-    fi
+    live_is_video "$cur" || return 0
+    target=$(live_target_for_loop "$dir" "$cur") || die "no still matches $cur"
+    omarchy-theme-bg-set "$target" || die "could not pause wallpaper"
+    state_set live-paused 1
   elif [[ -f $STATE/live-paused ]]; then
-    if live_is_video "$cur"; then
-      rm -f "$STATE/live-paused"
-    else
-      target=$(live_target_for_still "$dir" "$cur") || return 0
-      if command -v omarchy-theme-bg-set >/dev/null 2>&1 && omarchy-theme-bg-set "$target" >/dev/null 2>&1; then
-        rm -f "$STATE/live-paused"
-      fi
-    fi
+    cmd_live on
   fi
 }
 
@@ -995,6 +1087,10 @@ case $cmd in
   laptop) cmd_laptop "$@" ;;
   colors) cmd_colors "$@" ;;
   locate) cmd_locate "$@" ;;
+  motion) if [[ ${1:-} == status ]]; then
+            if ab_motion_reduced "$CONF"; then echo "motion:   reduced"; else echo "motion:   full"; fi
+            live_status
+          else motion_menu; fi ;;
   live)   cmd_live "$@" ;;
   editions) cmd_editions "$@" ;;
   -h|--help|help) usage ;;

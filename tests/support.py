@@ -23,7 +23,7 @@ INSTALL = REPO / "extras" / "install.sh"
 # Real tools the scripts under test call. Everything else must be a stub.
 TOOLS = ("bash awk sed grep cat jq mktemp install chmod cmp mv rm mkdir dirname basename id cp tail head "
          "sort readlink realpath tr date ls find rmdir env cut wc touch ln stat uniq tee sleep "
-         "true false xargs flock tty").split()
+         "true false xargs flock tty sha256sum").split()
 
 LOCK_VIEW = """import QtQuick
 Item {

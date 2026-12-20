@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Render curated edition stills and delegate motion loops to the layered v4 renderer.
+"""Render curated edition stills and delegate motion loops to the locked-camera renderer.
 
   python3 tools/wallpapers/render.py all
   python3 tools/wallpapers/render.py cyber voltage ...
 
 Stills are generated from tools/wallpapers/sources/<edition>.png (normal/cool/hot gamma copies).
 Motion loops are produced by tools/wallpapers/motion_render.py: art-directed periodic layers
-(glow, flowing light, particles, local warp) rather than a global displacement field.
+(glow, flowing light, reflections) rather than a global displacement field.
 """
 import argparse
 import subprocess

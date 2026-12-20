@@ -1,80 +1,80 @@
 {
   "schema": 1,
   "measure": "local ffmpeg decode + 320x134 gray frame analysis",
-  "host": "Linux-7.3.8-4-omarchy-x86_64-with-glibc2.44",
+  "host": "Linux-7.3.10-1-omarchy-x86_64-with-glibc2.44",
   "loops": {
     "horizon": {
-      "bytes": 11932,
-      "decode_seconds": 0.106,
-      "decode_speed_x": 75.4,
-      "frame0_luma_diff": 4.1,
-      "protected_max_delta": 0.037,
+      "bytes": 12807,
+      "decode_seconds": 0.115,
+      "decode_speed_x": 69.6,
+      "frame0_luma_diff": 2.74,
+      "protected_max_delta": 0.172,
       "protected_boxes": 2
     },
     "nozzle": {
-      "bytes": 20968,
-      "decode_seconds": 0.119,
-      "decode_speed_x": 67.0,
-      "frame0_luma_diff": 5.25,
-      "protected_max_delta": 0.008,
+      "bytes": 15996,
+      "decode_seconds": 0.107,
+      "decode_speed_x": 74.6,
+      "frame0_luma_diff": 2.12,
+      "protected_max_delta": 0.003,
       "protected_boxes": 2
     },
     "ember": {
-      "bytes": 26683,
-      "decode_seconds": 0.113,
-      "decode_speed_x": 71.0,
-      "frame0_luma_diff": 4.26,
+      "bytes": 23924,
+      "decode_seconds": 0.111,
+      "decode_speed_x": 72.3,
+      "frame0_luma_diff": 3.54,
       "protected_max_delta": 0.009,
       "protected_boxes": 2
     },
     "cyber": {
-      "bytes": 35292,
-      "decode_seconds": 0.141,
-      "decode_speed_x": 85.0,
-      "frame0_luma_diff": 1.38,
-      "protected_max_delta": 0.426,
+      "bytes": 31658,
+      "decode_seconds": 0.144,
+      "decode_speed_x": 83.6,
+      "frame0_luma_diff": 1.48,
+      "protected_max_delta": 0.012,
       "protected_boxes": 2
     },
     "voltage": {
-      "bytes": 38751,
-      "decode_seconds": 0.144,
-      "decode_speed_x": 83.5,
-      "frame0_luma_diff": 7.26,
-      "protected_max_delta": 0.104,
+      "bytes": 35987,
+      "decode_seconds": 0.147,
+      "decode_speed_x": 81.8,
+      "frame0_luma_diff": 3.92,
+      "protected_max_delta": 0.189,
       "protected_boxes": 2
     },
     "overdrive": {
-      "bytes": 17431,
+      "bytes": 16411,
       "decode_seconds": 0.139,
-      "decode_speed_x": 86.0,
-      "frame0_luma_diff": 4.14,
-      "protected_max_delta": 0.118,
+      "decode_speed_x": 86.5,
+      "frame0_luma_diff": 1.73,
+      "protected_max_delta": 0.107,
       "protected_boxes": 2
     },
     "redline": {
-      "bytes": 45330,
-      "decode_seconds": 0.158,
-      "decode_speed_x": 75.9,
-      "frame0_luma_diff": 5.69,
-      "protected_max_delta": 0.027,
+      "bytes": 38480,
+      "decode_seconds": 0.139,
+      "decode_speed_x": 86.1,
+      "frame0_luma_diff": 1.47,
+      "protected_max_delta": 0.12,
       "protected_boxes": 2
     },
     "phantom": {
-      "bytes": 39324,
-      "decode_seconds": 0.158,
-      "decode_speed_x": 75.9,
-      "frame0_luma_diff": 7.73,
-      "protected_max_delta": 1.364,
+      "bytes": 25622,
+      "decode_seconds": 0.152,
+      "decode_speed_x": 79.1,
+      "frame0_luma_diff": 2.79,
+      "protected_max_delta": 0.253,
       "protected_boxes": 2
     },
     "lite": {
-      "bytes": 12315,
-      "decode_seconds": 0.153,
-      "decode_speed_x": 78.4,
-      "frame0_luma_diff": 1.49,
-      "protected_max_delta": 0.219,
+      "bytes": 11163,
+      "decode_seconds": 0.14,
+      "decode_speed_x": 85.5,
+      "frame0_luma_diff": 0.7,
+      "protected_max_delta": 0.011,
       "protected_boxes": 2
     }
   },
-  "total_bytes": 248026
+  "total_bytes": 212048
 }

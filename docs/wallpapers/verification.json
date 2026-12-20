@@ -2,82 +2,91 @@
   {
     "edition": "afterburn",
     "loop": "7-nozzle-live.mp4",
-    "bytes": 20968,
-    "median_frame_step": 0.1389,
-    "p95_frame_step": 0.2061,
-    "boundary_step": 1.1039,
-    "quarter_loop_motion": 2.5358
+    "bytes": 15996,
+    "repeated_frames": 0,
+    "median_frame_step": 0.0649,
+    "p95_frame_step": 0.112,
+    "boundary_step": 0.7305,
+    "quarter_loop_motion": 1.5542
   },
   {
     "edition": "afterburn",
     "loop": "8-ember-live.mp4",
-    "bytes": 26683,
-    "median_frame_step": 0.1824,
-    "p95_frame_step": 0.2369,
-    "boundary_step": 0.9146,
-    "quarter_loop_motion": 2.4398
+    "bytes": 23924,
+    "repeated_frames": 0,
+    "median_frame_step": 0.1406,
+    "p95_frame_step": 0.1774,
+    "boundary_step": 1.089,
+    "quarter_loop_motion": 3.225
   },
   {
     "edition": "afterburn",
     "loop": "9-horizon-live.mp4",
-    "bytes": 11932,
-    "median_frame_step": 0.0746,
-    "p95_frame_step": 0.1264,
-    "boundary_step": 0.7519,
-    "quarter_loop_motion": 1.78
+    "bytes": 12807,
+    "repeated_frames": 0,
+    "median_frame_step": 0.06,
+    "p95_frame_step": 0.1176,
+    "boundary_step": 0.678,
+    "quarter_loop_motion": 2.0563
   },
   {
     "edition": "redline",
     "loop": "live-crimson-turbine.mp4",
-    "bytes": 45330,
-    "median_frame_step": 0.3761,
-    "p95_frame_step": 0.4259,
-    "boundary_step": 0.6567,
-    "quarter_loop_motion": 5.6282
+    "bytes": 38480,
+    "repeated_frames": 0,
+    "median_frame_step": 0.0632,
+    "p95_frame_step": 0.1006,
+    "boundary_step": 0.3942,
+    "quarter_loop_motion": 1.3287
   },
   {
     "edition": "lite",
     "loop": "live-heat-shield.mp4",
-    "bytes": 12315,
-    "median_frame_step": 0.0328,
-    "p95_frame_step": 0.1177,
-    "boundary_step": 0.5594,
-    "quarter_loop_motion": 1.8996
+    "bytes": 11163,
+    "repeated_frames": 0,
+    "median_frame_step": 0.0131,
+    "p95_frame_step": 0.0351,
+    "boundary_step": 0.1951,
+    "quarter_loop_motion": 1.1108
   },
   {
     "edition": "overdrive",
     "loop": "live-midnight-ribbon.mp4",
-    "bytes": 17431,
-    "median_frame_step": 0.0406,
-    "p95_frame_step": 0.2363,
-    "boundary_step": 0.5851,
-    "quarter_loop_motion": 1.6374
+    "bytes": 16411,
+    "repeated_frames": 0,
+    "median_frame_step": 0.0588,
+    "p95_frame_step": 0.0987,
+    "boundary_step": 0.7396,
+    "quarter_loop_motion": 2.0151
   },
   {
     "edition": "cyber",
     "loop": "live-phosphor-path.mp4",
-    "bytes": 35292,
-    "median_frame_step": 0.1101,
-    "p95_frame_step": 0.2137,
-    "boundary_step": 0.3866,
-    "quarter_loop_motion": 1.2976
+    "bytes": 31658,
+    "repeated_frames": 0,
+    "median_frame_step": 0.048,
+    "p95_frame_step": 0.0773,
+    "boundary_step": 0.517,
+    "quarter_loop_motion": 1.4017
   },
   {
     "edition": "voltage",
     "loop": "live-resonance.mp4",
-    "bytes": 38751,
-    "median_frame_step": 0.2193,
-    "p95_frame_step": 0.3938,
-    "boundary_step": 1.9364,
-    "quarter_loop_motion": 3.6434
+    "bytes": 35987,
+    "repeated_frames": 0,
+    "median_frame_step": 0.1152,
+    "p95_frame_step": 0.1662,
+    "boundary_step": 1.3571,
+    "quarter_loop_motion": 3.9369
   },
   {
     "edition": "phantom",
     "loop": "live-spectral-veil.mp4",
-    "bytes": 39324,
-    "median_frame_step": 0.1969,
-    "p95_frame_step": 0.4677,
-    "boundary_step": 1.7551,
-    "quarter_loop_motion": 2.7109
+    "bytes": 25622,
+    "repeated_frames": 0,
+    "median_frame_step": 0.0975,
+    "p95_frame_step": 0.1461,
+    "boundary_step": 0.7858,
+    "quarter_loop_motion": 3.8006
   }
 ]

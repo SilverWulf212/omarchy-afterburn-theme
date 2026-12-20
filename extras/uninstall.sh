@@ -83,6 +83,16 @@ if [[ -s $STATE_DIR/editions ]]; then
   done < "$STATE_DIR/editions"
 fi
 
+# A slow loop lives in our state directory. Switch away before removing it.
+current_bg=$(readlink -f "$HOME/.local/state/omarchy/current/background" 2>/dev/null || true)
+if [[ $current_bg == "$STATE_DIR/slow/"* ]]; then
+  original="$HOME/.local/state/omarchy/current/theme/backgrounds/${current_bg##*/}"
+  if [[ ! -f $original ]] || ! omarchy-theme-bg-set "$original"; then
+    echo "  Could not leave the slow wallpaper. Choose a still and rerun uninstall." >&2
+    exit 1
+  fi
+fi
+
 # Watcher: stopped before the cursor effect is restored (a running watcher could re-apply its own), and after
 # the edition switch above, which runs the theme-set hook. Stopped whether or not the unit file is still there.
 systemctl --user disable --now afterburn-watch.service >/dev/null 2>&1 || true
@@ -241,6 +251,9 @@ if [[ -f $STATE_DIR/bashrc-created && -f $BASHRC_REAL && ! -s $BASHRC_REAL ]]; t
 fi
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 rm -f "$APPS_DIR/afterburn-colors.desktop"
+if [[ $(readlink "$APPS_DIR/afterburn-motion.desktop" 2>/dev/null) == "$HERE/afterburn-motion.desktop" ]]; then
+  rm -f "$APPS_DIR/afterburn-motion.desktop"
+fi
 # Your settings are kept as afterburn.conf.bak (the installer promises an existing conf keeps them).
 if [[ -f $CONF_HOME/afterburn/afterburn.conf ]]; then
   # Never overwrite an earlier backup: use the first free name (.bak, .bak.1, .bak.2, ...).

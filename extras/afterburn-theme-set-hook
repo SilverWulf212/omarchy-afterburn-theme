@@ -67,6 +67,7 @@ if ab_is_afterburn "$THEME"; then
     ab_write_palette_env || true
     # Lock embers follow the theme (only when the installer put the embers there).
     if [[ -f $LOCK_MARK && -f $LOCK_SH ]]; then
+      if declare -F ab_motion_reduced >/dev/null && ab_motion_reduced; then WANT_STYLE=still; fi
       LOCK_EMBERS_FOR_THEME="$THEME" bash "$LOCK_SH" recolor "$AB_FLARE" "$AB_EMBER" "$AB_RUST" "$WANT_STYLE" >/dev/null 2>&1 || true
     fi
   fi
@@ -134,7 +135,7 @@ if ab_is_afterburn "$THEME"; then
   # Remembered live wallpaper: opt-in via `afterburn live on|next`; follow each edition when
   # motion is not reduced. The command is idempotent and leaves a user's non-theme wallpaper alone.
   if [[ -f $STATE_DIR/live-pref && -n $AFTERBURN ]] && ! { declare -F ab_motion_reduced >/dev/null && ab_motion_reduced; }; then
-    "$AFTERBURN" live on >/dev/null 2>&1 || true
+    AB_AUTO_LIVE=1 "$AFTERBURN" live on >/dev/null 2>&1 || true
   fi
   systemctl --user restart afterburn-watch.service >/dev/null 2>&1 || true
 else

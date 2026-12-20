@@ -34,18 +34,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_loop(edition, loop, frames=288, duration=12, boundary_limit=2.5, adaptive_limit=False):
+def check_loop(edition, loop, frames=288, duration=12, boundary_limit=1.5):
     """Check the encoded delivery spec, motion and seamless boundary. Returns its numbers.
 
     Edition loops are 12 s (288 frames at 24 fps) and the shorter base loops are 8 s (192 frames).
-    v4.1 loops are AV1 Main 10-bit at 1440x604 and end on a duplicate of frame 0, so the decoded
-    boundary step stays below 0.25/255 (integer-periodic phases; no crossfade is used).
     """
     info = json.loads(subprocess.check_output([
         'ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(loop)]))
     assert len(info['streams']) == 1, (edition, 'unexpected audio or extra stream')
     video = info['streams'][0]
-    # v4.1 "100x smaller" delivery: AV1 Main 10-bit, 1200x504, 24 fps (SVT-AV1, royalty-free).
+    # One silent AV1 Main 10-bit stream.
     assert video['codec_name'] == 'av1' and video['pix_fmt'] == 'yuv420p10le', (edition, video['codec_name'], video['pix_fmt'])
     assert video['profile'] in ('Main', 'main'), (edition, video['profile'])
     assert (video['width'], video['height'], video['r_frame_rate'], int(video['nb_frames'])) == (1440, 604, '24/1', frames)
@@ -65,14 +63,14 @@ def check_loop(edition, loop, frames=288, duration=12, boundary_limit=2.5, adapt
     steps = [difference(views[i], views[i + 1]) for i in range(frames - 1)]
     seam = difference(views[-1], views[0])
     motion = max(difference(views[0], views[i]) for i in [frames // 4, frames // 2, 3 * frames // 4])
-    assert motion > 0.1, (edition, 'no measurable motion', motion)
+    assert motion > 0.5, (edition, 'no measurable motion', motion)
     p95 = sorted(steps)[int(len(steps) * 0.95)]
-    limit = min(boundary_limit, max(0.25, p95 * 2)) if adaptive_limit else boundary_limit
-    # AV1 CRF-63 first-keyframe vs last-inter quality noise stays under 2.5/255 at 320x134; the raw
-    # last frame duplicates frame 0 exactly, so this is codec noise, not a content jump.
-    assert seam <= 2.5, (edition, 'loop jump', seam, 2.5)
+    # A whole repeated frame is a visible hold even if quarter-loop motion is high.
+    repeats = steps.count(0) + int(seam == 0)
+    assert repeats == 0, (edition, 'repeated frames', repeats)
+    assert seam <= boundary_limit, (edition, 'loop jump', seam, boundary_limit)
     return {'edition': edition, 'loop': loop.name, 'bytes': loop.stat().st_size,
-            'median_frame_step': round(statistics.median(steps), 4), 'p95_frame_step': round(p95, 4),
+            'repeated_frames': repeats, 'median_frame_step': round(statistics.median(steps), 4), 'p95_frame_step': round(p95, 4),
             'boundary_step': round(seam, 4), 'quarter_loop_motion': round(motion, 4)}
 
 
@@ -81,8 +79,7 @@ def verify_base():
     results = []
     for edition, loop in BASE_LOOPS:
         assert loop.exists(), (loop, 'missing base live loop')
-        results.append(check_loop(edition, loop, frames=192, duration=8, boundary_limit=2.5,
-                                  adaptive_limit=False))
+        results.append(check_loop(edition, loop, frames=192, duration=8))
     return results
 
 

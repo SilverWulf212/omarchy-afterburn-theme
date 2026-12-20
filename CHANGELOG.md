@@ -1,6 +1,11 @@
 # Changelog
 
-Dates are 2026. The theme installs from `main`, so the 2.0.9 section below is the current release.
+## Unreleased
+
+- Rebuilt all nine AV1 loops with fixed artwork, local light and reflections. The set totals 212,048 bytes. Lossless progressive encoding saves 510,903 bytes across six base JPEGs.
+- Added Afterburn Motion, half-speed stream copy, CLI toggle, lock-screen reduced motion and a local preview in `previews/motion.html`.
+- The installer refreshes known stock 3.1 edition loops by checksum. Zsh prompt effects also work on minimal builds.
+- Added three E2E journeys and checks for repeated frames and tighter loop boundaries.
 
 ## 3.1.0 — 2026-12-19
 

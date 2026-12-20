@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Afterburn Motion
+Comment=Choose a still, change wallpaper speed or reduce motion
+Exec=afterburn motion
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Utility;
+Keywords=afterburn;motion;wallpaper;speed;animation;

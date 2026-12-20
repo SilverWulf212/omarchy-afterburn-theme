@@ -119,7 +119,9 @@ class CompletionTests(unittest.TestCase):
              f'source "{f}"; COMP_WORDS=({words}); COMP_CWORD=$(( ${{#COMP_WORDS[@]}} - 1 )); '
              '_afterburn; printf "%s\\n" "${COMPREPLY[@]}"']).stdout.split()
         self.assertIn("live", run('afterburn l'))
-        self.assertEqual(sorted(run('afterburn live ""')), ["next", "off", "on"])
+        self.assertEqual(sorted(run('afterburn live ""')), ["next", "normal", "off", "on", "slow", "toggle"])
+        self.assertEqual(sorted(run('afterburn motion ""')),
+                         ["full", "next", "normal", "reduced", "slow", "status", "still", "toggle"])
         self.assertEqual(sorted(run('afterburn level ""')), ["cool", "hot", "normal"])
 
     def test_zsh_completion_starts_with_compdef_and_lists_commands(self):

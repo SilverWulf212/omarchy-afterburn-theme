@@ -99,7 +99,7 @@ class MotionScorer:
         for n in names:
             e = vby.get(n, {})
             seam = e.get("boundary_step", 99)
-            self.add("seamless", f"seam_{n}", seam <= 2.5, f"boundary={seam}")
+            self.add("seamless", f"seam_{n}", seam <= 1.5 and e.get("repeated_frames") == 0, f"boundary={seam}")
         self.add("seamless", "motion_positive", all(vby.get(n, {}).get("quarter_loop_motion", 0) > 0.5 for n in names))
 
         # 3 fidelity
@@ -171,7 +171,7 @@ class MotionScorer:
         self.add("verification", "budgets_file", bool(budgets.get("max_bytes")))
         self.add("verification", "no_global_warp", "displace=" not in read("tools/wallpapers/motion_render.py") and "integer-periodic" in read("tools/wallpapers/motion_render.py"))
 
-        # 10 blind review
+        # 10 archived 3.0 vs 3.1 visual comparison, retained for historical compatibility.
         rl = review.get("loops", {})
         for n in names:
             self.add("blind", f"win_{n}", rl.get(n, {}).get("wins", 0) >= 2,
@@ -206,6 +206,8 @@ def main(argv=None):
                           "checks": [{"pillar": p, "name": n, "ok": ok, "detail": d} for p, n, ok, d in res]}, indent=2))
     else:
         for p in names:
+            if p == "blind":
+                print("Archived 3.0 vs 3.1 votes only. The new renders have no blind ratings.")
             print(f"\n[{p}] {counts[p]}/10")
             for n, ok, d in s.pillar(p):
                 print(f"  {'ok  ' if ok else 'MISS'} {n:<24} {d}")

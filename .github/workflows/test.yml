@@ -41,7 +41,7 @@ jobs:
         run: python3 -m compileall -q tools tests extras
       - name: Unit tests
         run: python3 -m unittest discover -s tests
-      - name: End-to-end journeys (ten hermetic theme installs)
+      - name: End-to-end journeys (isolated theme installs)
         run: python3 -m unittest discover -s tests/e2e -p 'test_*.py' -v
       - name: Performance budgets
         run: python3 tools/bench_theme.py --check

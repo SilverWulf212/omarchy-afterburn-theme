@@ -496,7 +496,7 @@ recolor_layer() {
   done
   [[ -f $EMBER_SRC ]] || die "missing $EMBER_SRC"
   # The style picks the source file. Anything but a known name (or a missing file) is the rising embers.
-  if [[ $style =~ ^(fall|drift|spark|pulse|burst)$ && -f $SELF_DIR/styles/$style.qml ]]; then
+  if [[ $style =~ ^(fall|drift|spark|pulse|burst|still)$ && -f $SELF_DIR/styles/$style.qml ]]; then
     src="$SELF_DIR/styles/$style.qml"
   elif [[ $style != rise ]]; then
     say "unknown or missing ember style '$style', using rise"

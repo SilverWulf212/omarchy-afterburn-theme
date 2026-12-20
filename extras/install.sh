@@ -107,8 +107,8 @@ cat <<'EOF'
   • SUBTLE PACK (optional): links afterburn and afterburn-watch into ~/.local/bin, writes
     ~/.config/afterburn/afterburn.conf, installs and starts a user systemd service
     (afterburn-watch), adds one guarded line to ~/.bashrc, changes error_symbol in
-    ~/.config/starship.toml (backup in ~/.local/state/afterburn/), and copies a desktop
-    entry to ~/.local/share/applications/. Its heat source "weather" is the only option
+    ~/.config/starship.toml (backup in ~/.local/state/afterburn/), and copies desktop
+    entries to ~/.local/share/applications/. Its heat source "weather" is the only option
     that calls the network: api.weather.gov, and api.zippopotam.us once to find your ZIP.
   • LOCK SCREEN (optional, asked separately): clones Omarchy's lock screen plugin and adds
     an ember layer. The clone stops getting Omarchy's lock-screen updates until you uninstall.
@@ -253,7 +253,7 @@ if [[ -n $SUBTLE_BLOCKED ]]; then
   skip "warning: $SUBTLE_BLOCKED already exists and is not Afterburn's link, so the subtle pack was skipped. Move it aside and re-run."
 elif ask "Add the subtle pack? (slow-turning border, dimmed background windows, heat levels, quiet fullscreen, battery saver, red prompt with a fail flash, afterburn colors)"; then
   mkdir -p "$BIN" "$UNIT_DIR" "$APPS_DIR"
-  CHANGED+=("subtle pack: links in ~/.local/bin, ~/.config/afterburn/afterburn.conf, desktop entry")
+  CHANGED+=("subtle pack: links in ~/.local/bin, ~/.config/afterburn/afterburn.conf, desktop entries")
   for f in afterburn afterburn-watch; do ln -sfn "$HERE/bin/$f" "$BIN/$f"; done
   ok "afterburn and afterburn-watch linked into ~/.local/bin"
 
@@ -326,6 +326,9 @@ elif ask "Add the subtle pack? (slow-turning border, dimmed background windows, 
   fi
 
   cp "$HERE/afterburn-colors.desktop" "$APPS_DIR/afterburn-colors.desktop"
+  if [[ ! -e $APPS_DIR/afterburn-motion.desktop && ! -L $APPS_DIR/afterburn-motion.desktop ]]; then
+    ln -s "$HERE/afterburn-motion.desktop" "$APPS_DIR/afterburn-motion.desktop"
+  fi
   ok "subtle pack installed. Try: afterburn status"
 else
   skip "skipped the subtle pack. Re-run this script any time to add it"
@@ -391,7 +394,20 @@ elif ask "Install colour editions ($NAMES_LIST)? (copies each to ~/.config/omarc
     dest="$THEMES_HOME/afterburn-$e"
     if [[ -e $dest || -L $dest ]]; then
       if grep -qxF "$e" "$STATE_DIR/editions" 2>/dev/null; then
-        # Ours: add what this release has and the copy lacks (a new wallpaper set, say). Never overwrites.
+        # Refresh only byte-identical stock 3.1 loops in installer-owned folders.
+        # Local edits, custom files, symlinks and older unknown releases stay put.
+        if [[ ! -L $dest && ! -L $dest/backgrounds ]]; then
+          for loop in "$THEME_ROOT/.editions/$e/backgrounds/"live-*.mp4; do
+            installed="$dest/backgrounds/${loop##*/}"
+            [[ -f $loop && -f $installed && ! -L $installed ]] || continue
+            hash=$(sha256sum < "$installed") || continue
+            if grep -Fxq "${hash%% *}  $e/${loop##*/}" "$HERE/stock-loops-3.1.sha256"; then
+              tmp=$(mktemp "$dest/backgrounds/.upgrade.XXXXXXXX")
+              cp --preserve=mode "$loop" "$tmp" && mv -f "$tmp" "$installed" || { rm -f "$tmp"; exit 1; }
+              ok "updated afterburn-$e wallpaper ${loop##*/}"
+            fi
+          done
+        fi
         added=$(add_missing "$THEME_ROOT/.editions/$e" "$dest")
         if (( added )); then ok "afterburn-$e already installed; added $added new files"; else ok "afterburn-$e already installed"; fi
       else

@@ -1,4 +1,4 @@
-"""Ten end-to-end journeys through a real installed theme in an isolated desktop.
+"""End-to-end journeys through a real installed theme in an isolated desktop.
 
 Run: python3 -m unittest discover -s tests/e2e -v
 Only the desktop boundary is shimmed. Each test installs from a local git clone, uses real
@@ -118,6 +118,7 @@ class E2E(unittest.TestCase):
     # 3 -----------------------------------------------------------------------------------------
     def test_03_upgrade_from_released_main_preserves_custom_settings(self):
         d = self.d
+        candidate = subprocess.check_output(["git", "-C", str(d.theme), "rev-parse", "HEAD"], text=True).strip()
         subprocess.run(["git", "-C", str(d.theme), "checkout", "-q", RELEASED_2_0_8], check=True)
         d.write_state_text(d.home / ".config/afterburn/afterburn.conf",
                            "EVENING_HOURS=18-06  # mine\nFAIL_FX=sparks  # tried it\nHEAT_SOURCE=time\nZIP=90210\n")
@@ -126,7 +127,7 @@ class E2E(unittest.TestCase):
         r = d.run(["/bin/bash", str(d.theme / "extras/install.sh"), "--yes"])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         # Upgrade the checkout in place, as `omarchy theme update` does, then rerun the installer.
-        subprocess.run(["git", "-C", str(d.theme), "checkout", "-f", "-q", "main"], check=True)
+        subprocess.run(["git", "-C", str(d.theme), "checkout", "-f", "-q", candidate], check=True)
         r = d.run(["/bin/bash", str(d.theme / "extras/install.sh"), "--yes"])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         conf = (d.home / ".config/afterburn/afterburn.conf").read_text()
@@ -213,7 +214,7 @@ class E2E(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 bg = d.call_lines("omarchy-theme-bg-set ")
                 self.assertEqual(len(bg), 1)
-                self.assertFalse(bg[0].endswith(".mp4"))
+                self.assertTrue(bg[0].endswith("/1-horizon.jpg"), bg)
                 self.assertEqual(ghostty_effect(d.ghostty), fx)
 
     # 6 -----------------------------------------------------------------------------------------
@@ -713,6 +714,101 @@ class E2E(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse((d.state_dir / "live-pref").exists())
         self.assertFalse((d.state_dir / "live-paused").exists())
+
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+    def test_23_motion_menu_retimes_and_follows_editions(self):
+        self.install()
+        d = self.d
+        (d.bin / "ffmpeg").symlink_to(shutil.which("ffmpeg"))
+        launcher = d.home / ".local/share/applications/afterburn-motion.desktop"
+        self.assertIn("Exec=afterburn motion", launcher.read_text())
+        menu = d.bin / "omarchy-menu-select"
+        menu.write_text('#!/bin/bash\nfor item in "$@"; do [[ $item == "$PICK"* ]] && { echo "$item"; exit 0; }; done\nexit 1\n')
+        menu.chmod(0o755)
+        link = d.home / ".local/state/omarchy/current/background"
+        original = link.resolve()
+        self.assertEqual(d.cli("motion", PICK="cancel").returncode, 0)
+        self.assertEqual(link.resolve(), original)
+        self.assertFalse((d.state_dir / "live-pref").exists())
+        r = d.cli("motion", PICK="Slow")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        slow = link.resolve()
+        self.assertEqual(slow, d.state_dir / "slow/afterburn/9-horizon-live.mp4")
+
+        def probe(path):
+            return json.loads(subprocess.check_output([
+                "ffprobe", "-v", "error", "-show_entries", "stream=duration,avg_frame_rate,nb_frames",
+                "-show_data_hash", "sha256", "-show_packets", "-of", "json", str(path)]))
+        normal = probe(d.theme / "backgrounds/9-horizon-live.mp4")
+        half = probe(slow)
+        self.assertEqual(half["streams"][0]["avg_frame_rate"], "12/1")
+        self.assertEqual(float(half["streams"][0]["duration"]), 16)
+        self.assertEqual([p["data_hash"] for p in half["packets"]], [p["data_hash"] for p in normal["packets"]])
+        self.assertIn("slow", d.cli("motion", "status").stdout)
+        self.assertEqual(d.cli("motion", "next").returncode, 0)
+        self.assertEqual(link.resolve().name, "cyber-phosphor-path-live.mp4")
+        d.run(["omarchy", "theme", "set", "afterburn-voltage"])
+        slow = d.state_dir / "slow/afterburn-voltage/live-resonance.mp4"
+        self.assertEqual(link.resolve(), slow)
+        self.assertEqual(d.cli("motion", PICK="Reduced").returncode, 0)
+        self.assertEqual(link.resolve().name, "1-horizon.jpg")
+        lock = d.home / ".config/omarchy/plugins/afterburn.lock"
+        def embers():
+            return next(lock.glob("embers.*/Embers.qml")).read_text()
+        self.assertNotIn("ParticleSystem", embers())
+        self.assertEqual(d.cli("set", "EMBER_STYLE", "drift").returncode, 0)
+        self.assertNotIn("ParticleSystem", embers())
+        self.assertNotEqual(d.cli("motion", "slow").returncode, 0)
+        self.assertEqual(d.cli("motion", PICK="Full").returncode, 0)
+        self.assertEqual(link.resolve(), slow)
+        self.assertIn("ParticleSystem", embers())
+        self.assertEqual(d.cli("motion", PICK="Normal").returncode, 0)
+        self.assertEqual(link.resolve(), d.theme.parent / "afterburn-voltage/backgrounds/live-resonance.mp4")
+        self.assertEqual(d.cli("motion", "toggle").returncode, 0)
+        self.assertEqual(link.resolve().name, "1-horizon.jpg")
+        self.assertEqual(d.cli("motion", "slow").returncode, 0)
+        r = d.uninstall("--keep-cursor-fx")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(launcher.is_symlink())
+        self.assertTrue(link.is_file())
+        self.assertFalse(slow.exists())
+
+    def test_24_upgrade_refreshes_only_known_stock_loops(self):
+        self.install()
+        d = self.d
+        for name in ("voltage", "cyber"):
+            loop = next((d.theme.parent / f"afterburn-{name}/backgrounds").glob("live-*.mp4"))
+            old = subprocess.check_output(["git", "-C", str(d.theme), "show", f"6a54142309ee9bbb75902f04f4b4acc3226d8252:.editions/{name}/backgrounds/{loop.name}"])
+            loop.write_bytes(old if name == "voltage" else b"personal video")
+        self.install()
+        installed = d.theme.parent / "afterburn-voltage/backgrounds/live-resonance.mp4"
+        self.assertEqual(installed.read_bytes(), (d.theme / ".editions/voltage/backgrounds/live-resonance.mp4").read_bytes())
+        self.assertEqual(loop.read_bytes(), b"personal video")
+
+    def test_25_motion_failures_leave_preferences_and_personal_wallpaper_alone(self):
+        self.install()
+        d = self.d
+        link = d.home / ".local/state/omarchy/current/background"
+        d.cli("motion", "normal")
+        current = link.resolve()
+        pref = d.state_dir / "live-pref"
+        result = d.cli("motion", "slow")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ffmpeg", result.stderr)
+        self.assertEqual(link.resolve(), current)
+        self.assertEqual(pref.read_text().strip(), "on")
+        (d.bin / "omarchy-theme-bg-set").write_text("#!/bin/bash\nexit 9\n")
+        self.assertNotEqual(d.cli("motion", "still").returncode, 0)
+        self.assertEqual(pref.read_text().strip(), "on")
+        personal = d.home / "1-horizon.jpg"
+        personal.write_bytes(b"personal")
+        link.unlink()
+        link.symlink_to(personal)
+        d.calls.write_text("")
+        self.assertEqual(d.hook_run("afterburn").returncode, 0)
+        self.assertEqual(d.call_lines("omarchy-theme-bg-set "), [])
+        self.assertEqual(link.resolve(), personal)
 
 
 def pty_run(d, argv, keys, extra_env=None, wrapper_setup=None):

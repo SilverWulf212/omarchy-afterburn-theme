@@ -37,6 +37,17 @@ class LivePreferenceTests(unittest.TestCase):
         self.assertFalse(self.state("live-pref"))
         self.assertFalse(self.state("live-paused"))
 
+    def test_shared_loop_returns_to_the_starting_still(self):
+        link = self.cur / "background"
+        link.unlink()
+        link.symlink_to(REPO / "backgrounds/2-prompt.jpg")
+        for action in ("normal", "reduced", "full", "still"):
+            result = self.sb.afterburn("motion", action)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            expected = "2-prompt.jpg" if action in ("still", "reduced") else "7-nozzle-live.mp4"
+            self.assertEqual(self.bg(), expected)
+        self.assertFalse(self.state("live-origin"))
+
     def test_reduced_motion_pauses_loop_and_full_restores_it(self):
         self.sb.afterburn("live", "on")
         r = self.sb.afterburn("set", "MOTION", "reduced")

@@ -32,6 +32,7 @@ class MotionAssets(unittest.TestCase):
             self.assertTrue(path.is_file(), spec["output"])
             size = path.stat().st_size
             total += size
+            self.assertEqual(benches[name]["bytes"], size, name)
             self.assertLessEqual(size, self.budgets["max_bytes"][name], name)
             self.assertGreaterEqual(benches[name]["decode_speed_x"], 10, name)
             self.assertLessEqual(benches[name]["frame0_luma_diff"], 12.0, name)
@@ -57,7 +58,8 @@ class MotionAssets(unittest.TestCase):
             out = self.manifest["loops"][name]["output"]
             loop = Path(out).name
             entry = self.verification[loop]
-            self.assertLessEqual(entry["boundary_step"], 2.5, f"{name}: seam {entry['boundary_step']}")
+            self.assertEqual(entry["repeated_frames"], 0, name)
+            self.assertLessEqual(entry["boundary_step"], 1.5, f"{name}: seam {entry['boundary_step']}")
 
 
 if __name__ == "__main__":

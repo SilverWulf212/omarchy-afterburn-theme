@@ -13,14 +13,14 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "sun_bloom_pulse",
-        "horizon_glow_pulse",
-        "grid_flow_waves",
-        "avenue_shimmer",
-        "floating_embers"
+        "sun_bloom",
+        "horizon_glide",
+        "band_light",
+        "grid_flow",
+        "grid_afterglow"
       ],
       "focal": [
-        "sun around x=0.50 y=0.37",
+        "sun around x=0.50 y=0.46",
         "perspective floor grid y>0.55"
       ],
       "protected": [
@@ -55,15 +55,14 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "tunnel_glow_breath",
-        "radial_bright_flow",
-        "expanding_shock_rings",
+        "radial_flow",
+        "shell_afterglow",
         "throat_pulse",
-        "tunnel_sparks",
-        "local_heat_warp"
+        "lip_glow",
+        "echo_ring"
       ],
       "focal": [
-        "nozzle throat around x=0.74 y=0.52"
+        "nozzle throat around x=0.82 y=0.73"
       ],
       "protected": [
         "left half negative space",
@@ -97,11 +96,11 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "rock_glow_pulse",
-        "ember_core_breath",
-        "crack_light_flow",
-        "rising_embers",
-        "local_heat_warp"
+        "crack_flow",
+        "crack_afterglow",
+        "cross_flow",
+        "coal_pulse",
+        "tip_glow"
       ],
       "focal": [
         "glowing rock around x=0.70 y=0.66"
@@ -138,16 +137,14 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "path_pulse_wave",
-        "scan_wave",
+        "trace_flow",
+        "trace_afterglow",
+        "echo_glide",
         "vanishing_glow",
-        "foreground_trace_glow",
-        "falling_data_motes",
-        "foreground_motes",
-        "local_path_warp"
+        "floor_light"
       ],
       "focal": [
-        "green path from lower-left to vanishing point x=0.48 y=0.33"
+        "green path from lower-left to vanishing point x=0.83 y=0.38"
       ],
       "protected": [
         "left sky",
@@ -182,11 +179,11 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "thread_light_flow",
-        "charge_glow",
-        "reflection_glow",
-        "electric_arcs",
-        "thread_sparks"
+        "thread_flow",
+        "blue_afterglow",
+        "counter_glide",
+        "mirror_flow",
+        "crossing_glow"
       ],
       "focal": [
         "glowing cyan threads x=0.28..0.94 y=0.12..0.85"
@@ -224,12 +221,11 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "ribbon_light_flow",
-        "arch_glow",
-        "floor_reflection_glow",
-        "reflection_drift",
-        "speed_streaks",
-        "rising_motes"
+        "lane_flow",
+        "lane_afterglow",
+        "tail_streak",
+        "reflection_glide",
+        "bend_glow"
       ],
       "focal": [
         "magenta ribbon x=0.08..0.92 y=0.44..0.64"
@@ -267,16 +263,14 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "ring_afterglow_rotation",
-        "blade_light_flow",
-        "turbine_glow",
-        "turbine_core_pulse",
-        "ring_arcs",
-        "turbine_sparks",
-        "local_heat_warp"
+        "rim_rotation",
+        "rim_afterglow",
+        "opposite_arc",
+        "blade_glow",
+        "floor_pulse"
       ],
       "focal": [
-        "turbine ring around x=0.63 y=0.55"
+        "turbine ring around x=0.71 y=0.57"
       ],
       "protected": [
         "left 30% black negative space",
@@ -310,13 +304,11 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "veil_flow_slow",
-        "veil_flow_mid",
-        "veil_flow_far",
-        "violet_glow_left",
-        "violet_glow_right",
-        "drifting_motes",
-        "rising_motes"
+        "veil_flow",
+        "veil_afterglow",
+        "counter_flow",
+        "fold_glow",
+        "crest_glow"
       ],
       "focal": [
         "violet veil band from x=0.18..0.93 y=0.28..0.92"
@@ -354,11 +346,11 @@
       "height": 604,
       "codec": "AV1 Main 10-bit (libaom-av1, yuv420p10le)",
       "layers": [
-        "paper_shadow_drift",
-        "contrail_ink_flow",
-        "contrail_warm_glide",
-        "ink_motes",
-        "light_motes"
+        "ink_flow",
+        "ink_afterglow",
+        "trailing_ink",
+        "paper_shadow",
+        "wing_glide"
       ],
       "focal": [
         "contrail line x=0.30..0.96 y=0.20..0.82"

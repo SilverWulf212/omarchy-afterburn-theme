@@ -1,48 +1,115 @@
 {
-  "renderer": "mpv 0.42 software decode (--vo=null --hwdec=no) local playback benchmark; live desktop OWE was not isolated because user mpvpaper (matrix video) was running",
-  "sample_seconds": 3.0,
+  "renderer": "FFmpeg -re -readrate_initial_burst 0.001 -threads 2 -t 4 -f null, paced software decode including startup. Previous is 6a54142. No compositor, GPU or live OWE measurement.",
+  "sample_seconds": 4,
   "host": "13th Gen Intel i5-13500HX",
   "loops": {
     "horizon": {
-      "cpu_percent_one_core": 5.67,
-      "rss_mb": 181.2
+      "previous": {
+        "cpu_percent_one_core": 5.27,
+        "rss_mb": 95.6
+      },
+      "cpu_percent_one_core": 4.4,
+      "rss_mb": 96.7,
+      "slow": {
+        "cpu_percent_one_core": 3.05,
+        "rss_mb": 96.0
+      }
     },
     "nozzle": {
-      "cpu_percent_one_core": 5.0,
-      "rss_mb": 181.5
+      "previous": {
+        "cpu_percent_one_core": 5.0,
+        "rss_mb": 95.1
+      },
+      "cpu_percent_one_core": 4.31,
+      "rss_mb": 97.4,
+      "slow": {
+        "cpu_percent_one_core": 2.86,
+        "rss_mb": 97.1
+      }
     },
     "ember": {
-      "cpu_percent_one_core": 5.67,
-      "rss_mb": 181.4
+      "previous": {
+        "cpu_percent_one_core": 4.79,
+        "rss_mb": 95.2
+      },
+      "cpu_percent_one_core": 4.76,
+      "rss_mb": 97.2,
+      "slow": {
+        "cpu_percent_one_core": 3.02,
+        "rss_mb": 96.7
+      }
     },
     "cyber": {
-      "cpu_percent_one_core": 5.67,
-      "rss_mb": 181.7
+      "previous": {
+        "cpu_percent_one_core": 5.11,
+        "rss_mb": 95.1
+      },
+      "cpu_percent_one_core": 4.69,
+      "rss_mb": 96.8,
+      "slow": {
+        "cpu_percent_one_core": 2.88,
+        "rss_mb": 96.6
+      }
     },
     "voltage": {
-      "cpu_percent_one_core": 5.0,
-      "rss_mb": 181.7
+      "previous": {
+        "cpu_percent_one_core": 4.77,
+        "rss_mb": 95.9
+      },
+      "cpu_percent_one_core": 4.24,
+      "rss_mb": 97.4,
+      "slow": {
+        "cpu_percent_one_core": 2.87,
+        "rss_mb": 97.3
+      }
     },
     "overdrive": {
-      "cpu_percent_one_core": 5.33,
-      "rss_mb": 181.1
+      "previous": {
+        "cpu_percent_one_core": 4.72,
+        "rss_mb": 95.5
+      },
+      "cpu_percent_one_core": 4.26,
+      "rss_mb": 97.0,
+      "slow": {
+        "cpu_percent_one_core": 3.01,
+        "rss_mb": 96.9
+      }
     },
     "redline": {
-      "cpu_percent_one_core": 5.67,
-      "rss_mb": 182.0
+      "previous": {
+        "cpu_percent_one_core": 6.31,
+        "rss_mb": 95.5
+      },
+      "cpu_percent_one_core": 4.84,
+      "rss_mb": 97.3,
+      "slow": {
+        "cpu_percent_one_core": 3.11,
+        "rss_mb": 97.6
+      }
     },
     "phantom": {
-      "cpu_percent_one_core": 5.67,
-      "rss_mb": 181.8
+      "previous": {
+        "cpu_percent_one_core": 4.76,
+        "rss_mb": 95.5
+      },
+      "cpu_percent_one_core": 4.29,
+      "rss_mb": 96.9,
+      "slow": {
+        "cpu_percent_one_core": 2.69,
+        "rss_mb": 97.1
+      }
     },
     "lite": {
-      "cpu_percent_one_core": 5.33,
-      "rss_mb": 180.8
+      "previous": {
+        "cpu_percent_one_core": 4.64,
+        "rss_mb": 95.0
+      },
+      "cpu_percent_one_core": 3.94,
+      "rss_mb": 96.3,
+      "slow": {
+        "cpu_percent_one_core": 2.89,
+        "rss_mb": 95.9
+      }
     }
-  },
-  "old_voltage_h264": {
-    "cpu_percent_one_core": 11.0,
-    "rss_mb": 274.1
-  },
-  "notes": "Local mpv software-decode benchmark (no window/hardware decode): new AV1 loops use 5.0-5.7% of one core and ~181 MB RSS vs 11.0% and ~274 MB RSS for the old 3.0 Voltage H.264 loop. Live desktop OWE could not be isolated because a user mpvpaper matrix video is running; hardware AV1 decode on the RTX 4050 is expected to be lower still."
+  }
 }

@@ -1,13 +1,13 @@
 # End-to-end tests
 
-The twenty-two journeys in `tests/e2e/test_e2e.py` install and drive the real theme in a throwaway
+The 25 journeys in `tests/e2e/test_e2e.py` install and drive the real theme in a throwaway
 desktop. Run them from the repository root:
 
 ```bash
 python3 -m unittest discover -s tests/e2e -p 'test_*.py' -v
 ```
 
-Expect about 35 seconds on a laptop. `bash` is required; `zsh` and `luac` assertions are skipped
+Expect about 35 seconds on a laptop. `bash` is required. The half-speed journey needs FFmpeg and FFprobe. `zsh` and `luac` assertions are skipped
 when those tools are not installed (CI installs zsh, Lua and ffmpeg).
 
 ## Real vs shimmed
@@ -30,7 +30,7 @@ Each test gets a fresh temporary root with its own HOME and a restricted PATH ma
 stubs plus symlinks to coreutils. The real PATH is never used, so real desktop commands cannot run
 by accident.
 
-## The twenty-two scenarios
+## The 25 scenarios
 
 1. `test_01_fresh_full_stack_install` — fresh install writes the hook, six editions, shell lines, Lua glow, lock and state; `editions --json` reports the active base theme.
 2. `test_02_apply_and_reinstall_are_idempotent` — re-applying and re-running the installer do not duplicate lines or change results.
@@ -55,6 +55,10 @@ by accident.
 21. `test_21_live_preference_follows_edition_switches` — opting in with `live on` is remembered; switching themes resumes each edition's signature loop; `live off` clears it and never auto-plays again.
 22. `test_22_reduced_motion_pauses_and_restores_remembered_live_loop` — `MOTION=reduced` swaps a playing loop for its companion still, refuses `live on`, survives theme switches silently, restores the loop on `MOTION=full`, and `live off` still works.
 
+23. `test_23_motion_menu_retimes_and_follows_editions` — cancel the menu, compare every FFmpeg packet hash at half speed, switch editions, pause lock embers, resume and uninstall.
+24. `test_24_upgrade_refreshes_only_known_stock_loops` — refresh a stock Voltage video while preserving an edited Cyber video.
+25. `test_25_motion_failures_leave_preferences_and_personal_wallpaper_alone` — missing FFmpeg, failed setter and a user wallpaper sharing a stock filename.
+
 ## Negative controls / mutants
 
 The suite's ability to catch regressions was checked with three injected faults (mutants). Each
@@ -64,4 +68,4 @@ mutant ran in a throwaway git clone, never in the working tree:
 - Mutant 2: `afterburn laptop on` did not set the saver flag → `test_06_heat_quiet_saver_laptop_survive_theme_round_trip` failed.
 - Mutant 3: the theme-set hook skipped restoring the previous cursor effect on leaving Afterburn → `test_04_theme_round_trip_and_stale_switches` failed.
 
-CI runs all twenty-two journeys as their own workflow step.
+CI runs all 25 journeys as their own workflow step.

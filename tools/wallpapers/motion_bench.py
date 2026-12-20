@@ -28,8 +28,7 @@ W, H = 320, 134
 def low_gray_still(path):
     st = Path(path) if Path(path).is_absolute() else ROOT / path
     im = Image.open(st).convert("RGB")
-    # match the renderer's 2592x1088 crop at low res
-    im = im.resize((2592, 1088), Image.Resampling.LANCZOS).crop((16, 8, 16 + 2560, 8 + 1072))
+    im = im.resize((1440, 604), Image.Resampling.LANCZOS)
     return np.asarray(im.resize((W, H), Image.Resampling.BILINEAR).convert("L"), dtype=np.float32)
 
 
@@ -41,7 +40,7 @@ def measure_loop(name, spec, duration):
     path = loop_path(spec)
     if not path.exists():
         return {"missing": True}
-    n = int(duration * 24)
+    n = int(duration * spec["fps"])
     t0 = time.perf_counter()
     subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "null", "-"], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -91,7 +90,7 @@ def problems(data):
         if m["decode_speed_x"] < 10.0:
             issues.append(f"{name}: decode {m['decode_speed_x']}x < 10x")
         if m["frame0_luma_diff"] > 12.0:
-            issues.append(f"{name}: frame0 luma diff {m['frame0_luma_diff']} > 6")
+            issues.append(f"{name}: frame0 luma diff {m['frame0_luma_diff']} > 12")
         if m["protected_max_delta"] > 2.0:
             issues.append(f"{name}: protected-zone drift {m['protected_max_delta']} > 2.0/255")
     if data["total_bytes"] > budgets["total_max_bytes"]:

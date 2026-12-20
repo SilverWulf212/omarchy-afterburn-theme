@@ -28,7 +28,7 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
   __afterburn_fail_mtime() {   # $1 file -> REPLY (mtime, or "missing")
     emulate -L zsh
     local -a m
-    if (( $+builtins[zstat] )) && zstat -A m +mtime -- "$1" 2>/dev/null; then REPLY=$m[1]
+    if zmodload -e zsh/stat && zstat -A m +mtime -- "$1" 2>/dev/null; then REPLY=$m[1]
     elif [[ -e $1 ]]; then REPLY=$(stat -c %Y -- "$1" 2>/dev/null) || REPLY=missing
     else REPLY=missing; fi
   }
@@ -97,7 +97,7 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     __afterburn_fail_color 94 91 85; __AFB_ASH=$REPLY
     if [[ -r $pal ]]; then
       while IFS='=' read -r k v || [[ -n $k ]]; do
-        [[ $v =~ '^[0-9a-fA-F]{6}$' ]] || continue
+        [[ ${#v} == 6 && $v != *[^0-9a-fA-F]* ]] || continue
         __afterburn_fail_color $((16#${v:0:2})) $((16#${v:2:2})) $((16#${v:4:2}))
         v=$REPLY
         case $k in
@@ -141,7 +141,7 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
         esac
       done
       print -rn -- "$out"
-      if (( $+builtins[zselect] )); then zselect -t $__AFB_DELAY_CS; else sleep 0.05; fi
+      if zmodload -e zsh/zselect; then zselect -t $__AFB_DELAY_CS; else sleep 0.05; fi
     done
     print -rn -- $'\r\e[2K'
   }
@@ -178,7 +178,8 @@ if [[ -o interactive && -z ${__AFTERBURN_FAIL_HOOKED-} ]]; then
     return 0
   }
 
-  autoload -Uz add-zsh-hook
-  add-zsh-hook preexec __afterburn_fail_preexec
-  add-zsh-hook precmd __afterburn_fail_precmd
+  # The source guard above installs these once, including on minimal zsh builds.
+  typeset -ga preexec_functions precmd_functions
+  preexec_functions+=(__afterburn_fail_preexec)
+  precmd_functions+=(__afterburn_fail_precmd)
 fi
