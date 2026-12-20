@@ -285,7 +285,11 @@ Eleven still wallpapers at 3440×1440, plus eight live loops, all directly in `b
 
 **Playback cost** depends on the renderer. The nine unique loops total 212,048 bytes. `afterburn motion slow` uses FFmpeg once per loop to double its duration with no re-encoding. `afterburn motion normal` plays the original. `afterburn motion still` stops live playback and clears autoplay. See the [measurements](docs/wallpapers/MOTION.md) for CPU, memory and test limits.
 
+**Focus** · Choose **Focus** in Afterburn Motion or run `afterburn motion focus`. Resume restores the same loop and speed if its companion still is still selected. Use `afterburn motion resume` to leave Focus. The underlying motion preference stays intact.
+
 **Typing glow (experimental, off by default).** Pick a paired Afterburn still or video, then choose **Enable typing glow** in Afterburn Motion. Try it over a still for the lowest playback cost. Use `afterburn motion typing`, `afterburn motion status` and `afterburn motion typing-off` from a terminal. Quiet, saver and reduced motion pause it. Personal wallpapers stay unchanged.
+
+Choose **Soft**, **Balanced** (default) or **Vivid** in the menu while glow is enabled. The terminal commands `afterburn motion soft`, `afterburn motion balanced` and `afterburn motion vivid` also work with glow off. [Try each strength offline](previews/motion.html) by pressing Space on **Try typing glow**. See the [30 proposals and five reviewers’ scores](docs/VISUAL-TRIBUNAL.md).
 
 The glow reacts to keyboard activity across apps, including shortcuts and modifier keys. It ignores key identities and writes no text or key history. Activity timing is visible in the glow and to processes watching the empty session file. Requires Hyprland’s Lua keyboard event, Quickshell (`qs`) and `inotifywait` from inotify-tools. See [how the effect works](docs/wallpapers/MOTION.md#typing-glow).
 

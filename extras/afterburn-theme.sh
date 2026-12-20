@@ -304,9 +304,10 @@ ab_recolor_glow() {
 # Print the generated Hyprland Lua: the recoloured glow template, dimming and the border turn.
 # The caller has loaded the palette (ab_load_palette). $1 template, $2 conf path, $3 rotate,
 # $4 dim, $5 glow range, $6 quiet (0|1: hold shadow and spin off).
-# ab_motion_reduced [CONF]: true when MOTION=reduced is saved (read as data, never sourced).
+# ab_motion_reduced [CONF]: true during Focus or when MOTION=reduced is saved (read as data, never sourced).
 # Reduced motion turns off border spin, cursor-fx animation and the fail flash; colours and glow stay.
 ab_motion_reduced() {
+  [[ ! -f ${XDG_STATE_HOME:-$HOME/.local/state}/afterburn/focus ]] || return 0
   local conf=${1:-${XDG_CONFIG_HOME:-$HOME/.config}/afterburn/afterburn.conf} v
   [[ -r $conf ]] || return 1
   v=$(sed -nE 's/^[[:space:]]*MOTION[[:space:]]*=[[:space:]]*([A-Za-z]+).*/\1/p' "$conf" | tail -n1)

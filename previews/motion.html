@@ -6,7 +6,7 @@
 <style>
   :root{color-scheme:dark;--accent:#53e6fb;font:16px system-ui,sans-serif;background:#090a0c;color:#f6f6f4}
   body{margin:0;min-height:100svh;display:grid;place-items:center}
-  main{width:min(94%,1440px)}
+  main{width:min(94%,1300px);padding:12px 0}
   header,footer,nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
   header,footer{padding:20px 0}
   h1{font:600 16px ui-monospace,monospace;margin:0}
@@ -20,6 +20,15 @@
   button:hover,select:hover{border-color:var(--accent)}
   :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   nav{gap:6px}
+  button:disabled,select:disabled{opacity:.48;cursor:default}
+  #glow{opacity:0;pointer-events:none}
+  #controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid #34363a;padding:16px 0}
+  #controls label{display:flex;align-items:center;gap:10px}
+  #guide{margin:.25em 0 1em;line-height:1.45}
+  #guide strong{color:var(--accent)}
+  #pulse{border-color:var(--accent)}
+  #controls small{line-height:1.5}
+  @media(max-width:480px){select{max-width:100%}nav{justify-content:start}}
   small{font:14px ui-monospace,monospace}
   @media(max-width:600px){button,select{padding:.65em .7em}header,footer{gap:16px}}
 </style>
@@ -28,9 +37,11 @@
     <h1><b>❯</b> afterburn <span>/ motion preview</span></h1>
     <select aria-label="Wallpaper"></select>
   </header>
+  <p id="guide" aria-live="polite"><strong></strong> <span></span></p>
   <figure>
     <img alt="">
     <video loop muted playsinline preload="none" hidden></video>
+    <img id="glow" alt="">
   </figure>
   <footer>
     <nav aria-label="Playback">
@@ -41,6 +52,14 @@
     <small role="status"></small>
     <button id="next">Next wallpaper →</button>
   </footer>
+  <section id="controls" aria-label="Typing glow preview">
+    <button id="pulse">Try typing glow</button>
+    <label>Strength <select id="strength">
+      <option value="0.55">Soft</option><option value="1" selected>Balanced</option><option value="1.6">Vivid</option>
+    </select></label>
+    <button id="reduce" aria-pressed="false">Reduce motion</button>
+    <small id="hint">Focus the glow button and tap Space. Only this preview changes.</small>
+  </section>
 </main>
 <script>
   const art = [
@@ -54,15 +73,57 @@
     ['Phantom · Spectral Veil','phantom-spectral-veil','#c39bff'],
     ['Lite · Contrail','1-horizon','#f7e9cc','live-heat-shield','../.editions/lite/backgrounds/']
   ]
+  // Keep the picture and its mask in the same order as the wallpaper picker.
+  const looks = [
+    ['voltage','Voltage · High','Cyan threads over glass. Try this for a visible typing response.'],
+    ['horizon','Original · Medium','Warm sunset and a quiet sky for terminal work.'],
+    ['nozzle','Original · Medium','Rim light along the engine, with room for windows on the left.'],
+    ['ember','Original · Medium','A low amber glow for late sessions.'],
+    ['cyber','Cyber · High','Green circuitry for a high-contrast terminal.'],
+    ['overdrive','Overdrive · High','A magenta bend and wet reflections for a bold desktop.'],
+    ['redline','Redline · High','A turbine rim for a mechanical look.'],
+    ['phantom','Phantom · Low','Soft violet folds for a quiet dark workspace.'],
+    ['lite','Lite · Low','Warm paper and fine ink for bright rooms.']
+  ]
   const select = document.querySelector('select'), video = document.querySelector('video')
   const still = document.querySelector('img'), info = document.querySelector('small')
   const buttons = document.querySelectorAll('[data-speed]')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let speed = reduced.matches ? 0 : 1, movie, request = 0
+  const glow = document.querySelector('#glow'), pulse = document.querySelector('#pulse')
+  const strength = document.querySelector('#strength'), reduce = document.querySelector('#reduce')
+  let calm = reduced.matches, speed = 1, movie, request = 0, fade
+  function stopGlow() {
+    if (fade) fade.cancel()
+    fade = null
+  }
+  pulse.onclick = () => {
+    if (calm || document.hidden || !glow.naturalWidth) return
+    const from = Number(getComputedStyle(glow).opacity)
+    const gain = Number(strength.value)
+    const peak = Math.min(1, .86 * gain, from + .43 * gain)
+    stopGlow()
+    fade = glow.animate([
+      {opacity:from, easing:'cubic-bezier(.33,.67,.67,1)'},
+      {opacity:peak, offset:85/950},
+      {opacity:peak, offset:160/950, easing:'cubic-bezier(.33,1,.67,1)'},
+      {opacity:0}
+    ], 950)
+  }
+  function policy() {
+    stopGlow()
+    reduce.setAttribute('aria-pressed', calm)
+    pulse.disabled = strength.disabled = calm
+    for (const button of buttons) button.disabled = calm && +button.dataset.speed !== 0
+    document.querySelector('#hint').textContent = calm
+      ? 'Video and glow paused. Turn off Reduce motion to try them.'
+      : 'Focus the glow button and tap Space. Only this preview changes.'
+    return play(speed)
+  }
   art.forEach(([name]) => select.add(new Option(name)))
   async function play(rate) {
     const id = ++request
     speed = rate
+    if (calm || document.hidden) rate = 0
     for (const button of buttons) button.setAttribute('aria-pressed', +button.dataset.speed === rate)
     video.hidden = true
     info.textContent = '3440 × 1440  /  Still'
@@ -84,10 +145,15 @@
   function show() {
     const [name, image, color, loop=image+'-live', dir='../backgrounds/'] = art[select.selectedIndex]
     document.documentElement.style.setProperty('--accent', color)
+    stopGlow()
+    const [mask, edition, guide] = looks[select.selectedIndex]
+    document.querySelector('#guide strong').textContent = edition + ' energy'
+    document.querySelector('#guide span').textContent = ' · ' + guide
+    glow.src = '../extras/typing/' + mask + '.webp'
     still.src = dir + image + '.jpg'
     still.alt = name
     movie = dir + loop + '.mp4'
-    play(speed)
+    policy()
   }
   select.onchange = show
   document.querySelector('#next').onclick = () => {
@@ -95,7 +161,9 @@
     show()
   }
   for (const button of buttons) button.onclick = () => play(+button.dataset.speed)
-  reduced.onchange = () => { if (reduced.matches) play(0) }
+  reduce.onclick = () => { calm = !calm; return policy() }
+  reduced.onchange = () => { calm = reduced.matches; return policy() }
+  document.addEventListener('visibilitychange', policy)
   show()
 </script>
 </html>

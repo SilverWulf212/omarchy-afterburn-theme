@@ -121,7 +121,8 @@ class CompletionTests(unittest.TestCase):
         self.assertIn("live", run('afterburn l'))
         self.assertEqual(sorted(run('afterburn live ""')), ["next", "normal", "off", "on", "slow", "toggle"])
         self.assertEqual(sorted(run('afterburn motion ""')),
-                         ["full", "next", "normal", "reduced", "slow", "status", "still", "toggle", "typing", "typing-off"])
+                         ["balanced", "focus", "full", "next", "normal", "reduced", "resume", "slow",
+                          "soft", "status", "still", "toggle", "typing", "typing-off", "vivid"])
         self.assertEqual(sorted(run('afterburn level ""')), ["cool", "hot", "normal"])
 
     def test_zsh_completion_starts_with_compdef_and_lists_commands(self):

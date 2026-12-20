@@ -15,7 +15,7 @@
 #   afterburn colors [--menu]         palette: swatches on a tty, Omarchy menu otherwise
 #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
 #   afterburn motion                  open the wallpaper and motion menu
-#   afterburn motion ACTION           slow|normal|still|toggle|next|reduced|full|typing|typing-off|status
+#   afterburn motion ACTION           slow|normal|still|toggle|next|reduced|full|typing|typing-off|soft|balanced|vivid|focus|resume|status
 #   afterburn live on|off|next        play, return to the still, or step to the next loop
 #   afterburn editions [--json]       list Afterburn editions: accent, cursor effect, tagline, installed, active
 #   afterburn version                 print the Afterburn version (also --version, -V)
@@ -68,7 +68,7 @@ _afterburn() {
     quiet|saver) COMPREPLY=( $(compgen -W "on off" -- "$cur") ) ;;
     laptop)      COMPREPLY=( $(compgen -W "auto on off" -- "$cur") ) ;;
     live)        COMPREPLY=( $(compgen -W "on off next toggle slow normal" -- "$cur") ) ;;
-    motion)      COMPREPLY=( $(compgen -W "slow normal still toggle next reduced full typing typing-off status" -- "$cur") ) ;;
+    motion)      COMPREPLY=( $(compgen -W "slow normal still toggle next reduced full typing typing-off soft balanced vivid focus resume status" -- "$cur") ) ;;
     completion)  COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ) ;;
     colors)      COMPREPLY=( $(compgen -W "--menu" -- "$cur") ) ;;
     editions)    COMPREPLY=( $(compgen -W "--json" -- "$cur") ) ;;
@@ -120,7 +120,7 @@ _afterburn() {
         quiet|saver) _values 'mode' on off ;;
         laptop) _values 'laptop mode' auto on off ;;
         live) _values 'live wallpaper' on off next toggle slow normal ;;
-        motion) _values 'motion' slow normal still toggle next reduced full typing typing-off status ;;
+        motion) _values 'motion' slow normal still toggle next reduced full typing typing-off soft balanced vivid focus resume status ;;
         completion) _values 'shell' bash zsh ;;
         colors) _values 'option' --menu ;;
         editions) _values 'option' --json ;;
@@ -301,17 +301,19 @@ motion_menu() {
   command -v omarchy-menu-select >/dev/null || die "use afterburn motion slow|normal|still|next|reduced|full"
   local choice rc result
   local -a rows=("Still wallpaper")
-  if ab_motion_reduced "$CONF"; then
+  if [[ -f $STATE/focus ]]; then
+    rows=("Resume previous settings")
+  elif ab_motion_reduced "$CONF"; then
     rows+=("Full motion")
   else
-    rows+=("Slow playback  ·  ½×" "Normal playback  ·  1×" "Next wallpaper" "Reduced motion")
+    rows+=("Slow playback  ·  ½×" "Normal playback  ·  1×" "Next wallpaper" "Focus  ·  pause effects" "Reduced motion")
   fi
   if [[ -f $PULSE ]]; then
-    rows+=("Disable typing glow")
+    rows+=("Disable typing glow" "Soft glow" "Balanced glow" "Vivid glow")
   elif ! ab_motion_reduced "$CONF"; then
     rows+=("Enable typing glow  ·  this session")
   fi
-  choice=$(omarchy-menu-select "Afterburn · $(live_status)" "${rows[@]}")
+  choice=$(omarchy-menu-select "Afterburn · $(typing_status) · $(live_status)" "${rows[@]}")
   rc=$?
   (( rc == 1 )) && return 0
   (( rc == 0 )) || die "menu failed (exit $rc)"
@@ -322,6 +324,11 @@ motion_menu() {
     "Next wallpaper") choice=next ;;
     "Reduced motion") choice=reduced ;;
     "Full motion") choice=full ;;
+    "Focus "*) choice=focus ;;
+    "Resume previous settings") choice=resume ;;
+    "Soft glow") choice=soft ;;
+    "Balanced glow") choice=balanced ;;
+    "Vivid glow") choice=vivid ;;
     "Enable typing glow"*) choice=typing ;;
     "Disable typing glow") choice=typing-off ;;
     *) return 0 ;;
@@ -332,14 +339,15 @@ motion_menu() {
 }
 
 if [[ ${1:-} == motion ]]; then
-  (( $# <= 2 )) || die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|typing|typing-off|status]"
+  (( $# <= 2 )) || die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|typing|typing-off|soft|balanced|vivid|focus|resume|status]"
   case ${2:-} in
     reduced|full) set -- set MOTION "$2" ;;
     still) set -- live off ;;
-    typing|typing-off) set -- typing "$2" ;;
+    typing|typing-off|soft|balanced|vivid) set -- typing "$2" ;;
+    focus|resume) set -- focus "$2" ;;
     slow|normal|toggle|next) set -- live "$2" ;;
     status|""|--menu) ;; # dispatched below, read-only
-    *) die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|typing|typing-off|status]" ;;
+    *) die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|typing|typing-off|soft|balanced|vivid|focus|resume|status]" ;;
   esac
 fi
 
@@ -347,7 +355,7 @@ fi
 # start them together, and two at once could each save the other's state as yours. Taken before the theme name is
 # read, so a command that waited sees the theme as it is now. Reading commands never wait.
 case ${1:-status} in
-  apply|set|unset|level|quiet|saver|laptop|cursor-sync|live|typing)
+  apply|set|unset|level|quiet|saver|laptop|cursor-sync|live|typing|focus)
     if command -v flock >/dev/null; then
       mkdir -p "$STATE" && exec 8>"$STATE/afterburn.lck"
       flock -w "${AFTERBURN_LOCK_WAIT:-60}" 8 || die "another afterburn command is still running; nothing changed, try again"
@@ -476,13 +484,13 @@ apply_extra() {
     EMBER_STYLE|MOTION)
       if [[ -f $STATE/lock-embers && -f $LOCK_SH ]]; then
         local style=$EMBER_STYLE
-        [[ $MOTION != reduced ]] || style=still
+        if ab_motion_reduced "$CONF"; then style=still; fi
         bash "$LOCK_SH" recolor "$AB_FLARE" "$AB_EMBER" "$AB_RUST" "$style" >/dev/null || die "lock motion update failed"
       fi
       [[ $1 == MOTION ]] || return 0
       command -v cursor-fx >/dev/null 2>&1 || return 0
       mkdir -p "$STATE"
-      if [[ $MOTION == reduced ]]; then
+      if ab_motion_reduced "$CONF"; then
         [[ -f $CFX_PRE ]] || cfx_now > "$CFX_PRE"
         cursor-fx off >/dev/null 2>&1 || true
         printf 'off\n' > "$STATE/cursor-fx-set"
@@ -568,8 +576,9 @@ cmd_status() {
   else
     echo "cursor:   (cursor-fx not installed)"
   fi
-  if ab_motion_reduced "$CONF"; then echo "motion:   reduced"; else echo "motion:   full"; fi
+  motion_status
   live_status
+  typing_status
   echo
   echo "config: $CONF"
   local k
@@ -625,6 +634,7 @@ cmd_doctor() {
   echo "saver:      $(mode_line saver)"
   echo "laptop:     LAPTOP_MODE=$LAPTOP_MODE"
   live_status
+  typing_status
   echo "half speed: $(command -v ffmpeg >/dev/null && echo available || echo 'requires ffmpeg')"
   echo "power supplies in $POWER_DIR:"
   for d in "$POWER_DIR"/*; do
@@ -811,12 +821,13 @@ typing_art() {
   dir=$(live_dir) && cur=$(live_current "$dir") || return 1
   case "$THEME_NAME/${cur##*/}" in
     afterburn/1-horizon.jpg|*/9-horizon-live.mp4) echo horizon ;;
+    afterburn-lite/1-horizon.jpg|afterburn-lite/live-heat-shield.mp4) echo lite ;;
+    afterburn-lite/*) return 1 ;;
     */4-nozzle.jpg|*/7-nozzle-live.mp4) echo nozzle ;;
     */6-ember.jpg|*/8-ember-live.mp4) echo ember ;;
-    afterburn-lite/8-heat-shield.jpg|afterburn-lite/live-heat-shield.mp4) echo lite ;;
     afterburn-*/1-horizon.jpg)
       case ${THEME_NAME#afterburn-} in
-        cyber|voltage|overdrive|redline|phantom|lite) echo "${THEME_NAME#afterburn-}" ;;
+        cyber|voltage|overdrive|redline|phantom) echo "${THEME_NAME#afterburn-}" ;;
         *) return 1 ;;
       esac ;;
     */live-resonance.mp4|*/voltage-resonance.jpg|*/voltage-resonance-live.mp4) echo voltage ;;
@@ -828,14 +839,85 @@ typing_art() {
   esac
 }
 
+typing_strength() {
+  case $(state_get typing-strength balanced) in
+    soft) echo soft ;; vivid) echo vivid ;; *) echo balanced ;;
+  esac
+}
+
 typing_status() {
-  if [[ ! -f $PULSE ]]; then echo "typing:   off"
-  elif effective_quiet || ab_motion_reduced "$CONF" || ! typing_art >/dev/null; then echo "typing:   paused"
-  else echo "typing:   on (this session)"; fi
+  local reason=""
+  if [[ ! -f $PULSE ]]; then echo "typing:   off ($(typing_strength))"; return; fi
+  if [[ -f $STATE/focus ]]; then reason=focus
+  elif ab_motion_reduced "$CONF"; then reason="reduced motion"
+  elif flag_on saver; then reason="power saver"
+  elif flag_on quiet; then reason="quiet mode"
+  elif ! is_afterburn; then reason="another theme"
+  elif ! typing_art >/dev/null; then reason="unpaired wallpaper"
+  fi
+  if [[ -n $reason ]]; then echo "typing:   paused ($reason, $(typing_strength))"
+  else echo "typing:   on (this session, $(typing_strength))"; fi
+}
+
+motion_status() {
+  if [[ -f $STATE/focus ]]; then echo "motion:   focus"
+  elif ab_motion_reduced "$CONF"; then echo "motion:   reduced"
+  else echo "motion:   full"; fi
+}
+
+# Focus overlays the saved motion policy. Restore only the exact stock loop
+# whose companion still is still selected, never a path taken from state.
+cmd_focus() {
+  local dir cur="" target="" saved="" speed=normal
+  is_afterburn || die "Focus needs an active Afterburn theme"
+  load_conf
+  dir=$(live_dir) && cur=$(live_current "$dir") || cur=""
+  if [[ $1 == focus ]]; then
+    [[ ! -f $STATE/focus ]] || return 0
+    if live_is_video "$cur"; then
+      target=$(live_target_for_loop "$dir" "$cur") || die "no matching still for Focus"
+      # Lite's live file kept its legacy heat-shield name after moving to the contrail.
+      if [[ $THEME_NAME == afterburn-lite && ${cur##*/} == live-heat-shield.mp4 && -f $dir/1-horizon.jpg ]]; then
+        target="$dir/1-horizon.jpg"
+      fi
+      [[ $(readlink -f "$CUR_BG_LINK") != "$STATE/slow/$THEME_NAME/"* ]] || speed=slow
+      saved="$THEME_NAME/${target##*/}/$speed/${cur##*/}"
+    fi
+    state_set focus "$saved" || die "could not save Focus settings"
+    if [[ -n $target ]] && ! omarchy-theme-bg-set "$target"; then
+      rm -f "$STATE/focus"
+      die "could not pause wallpaper"
+    fi
+  else
+    [[ -f $STATE/focus ]] || return 0
+    saved=$(state_get focus "")
+    if [[ -n $cur && $saved == "$THEME_NAME/${cur##*/}/"* ]]; then
+      local loop=${saved##*/}
+      if [[ $loop =~ ^[[:alnum:]_-]+[.][[:alnum:]]+$ && -f $dir/$loop ]] && live_is_video "$loop"; then
+        target="$dir/$loop"
+        if [[ $saved == "$THEME_NAME/${cur##*/}/slow/"* ]]; then
+          target=$(live_slow "$target") || die "could not restore slow playback"
+        fi
+      fi
+    fi
+    if [[ -n $target && $MOTION != reduced ]]; then
+      omarchy-theme-bg-set "$target" || die "could not restore wallpaper, retry resume"
+    fi
+    rm -f "$STATE/focus" || die "could not leave Focus"
+  fi
+  apply_visuals
+  apply_extra EMBER_STYLE
+  motion_status
 }
 
 cmd_typing() {
   local shell="$THEME_DIR/extras/typing/shell.qml" dep i
+  case $1 in
+    soft|balanced|vivid)
+      state_set typing-strength "$1" || die "could not save glow strength"
+      typing_status
+      return ;;
+  esac
   [[ -n $PULSE && -d $XDG_RUNTIME_DIR && -O $XDG_RUNTIME_DIR ]] || die "typing glow needs a desktop session"
   if [[ $1 == typing-off ]]; then
     [[ -f $PULSE ]] || return 0
@@ -851,6 +933,7 @@ cmd_typing() {
     command -v "$dep" >/dev/null || die "typing glow requires $dep"
   done
   if [[ -f $PULSE ]]; then typing_status; return; fi
+  [[ -f $STATE/typing-strength ]] || state_set typing-strength balanced || die "cannot initialize strength"
   (umask 077; set -C; : > "$PULSE") || die "cannot create typing signal"
   if ! (umask 077; set -C; : > "$PULSE.pending"); then
     rm -f "$PULSE"
@@ -924,6 +1007,7 @@ cmd_live() {
     if (( is_loop )); then action=off; else action=on; fi
   fi
   if [[ $action == off ]]; then
+    if [[ -f $STATE/focus ]]; then state_set focus "" || die "cannot clear Focus playback"; fi
     if (( ! is_loop )); then
       rm -f "$STATE/live-pref" "$STATE/live-paused" "$STATE/live-origin"
       printf 'live: already on a still wallpaper\n'
@@ -932,6 +1016,7 @@ cmd_live() {
     target=$(live_target_for_loop "$dir" "$cur") || die "no still matches $cur"
   else
     if ab_motion_reduced "$CONF"; then
+      [[ ! -f $STATE/focus ]] || die "Focus is active. Run afterburn motion resume before playing live wallpapers"
       die "motion is reduced (MOTION=reduced). Run afterburn motion full before playing live wallpapers"
     fi
     [[ $(state_get live-pref on) != slow ]] || speed=slow
@@ -976,6 +1061,7 @@ cmd_live() {
 }
 
 motion_wallpaper_sync() {
+  [[ ! -f $STATE/focus ]] || return 0
   [[ -f $STATE/live-pref ]] || return 0
   local dir cur target
   dir=$(live_dir) || return 0
@@ -1168,10 +1254,13 @@ case $cmd in
   colors) cmd_colors "$@" ;;
   locate) cmd_locate "$@" ;;
   --typing-art) typing_art ;;
-  typing) [[ ${1:-} == typing || ${1:-} == typing-off ]] || die "use afterburn motion typing or typing-off"
-          cmd_typing "$1" ;;
+  typing) case ${1:-} in
+            typing|typing-off|soft|balanced|vivid) cmd_typing "$1" ;;
+            *) die "use afterburn motion typing or typing-off" ;;
+          esac ;;
+  focus) case ${1:-} in focus|resume) cmd_focus "$1" ;; *) die "use afterburn motion focus or resume" ;; esac ;;
   motion) if [[ ${1:-} == status ]]; then
-            if ab_motion_reduced "$CONF"; then echo "motion:   reduced"; else echo "motion:   full"; fi
+            motion_status
             live_status
             typing_status
           else motion_menu; fi ;;

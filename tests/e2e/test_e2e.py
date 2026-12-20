@@ -841,6 +841,10 @@ fi""",
         self.assertFalse(pulse.exists())
         result = d.cli("motion", PICK="Enable typing")
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("balanced", d.cli("motion", "status").stdout)
+        self.assertIn("vivid", d.cli("motion", PICK="Vivid").stdout)
+        self.assertIn("soft", d.cli("motion", "soft").stdout)
+        self.assertEqual(len(d.call_lines("qs -d")), 2)  # failed launch and successful launch
         self.assertEqual(pulse.read_bytes(), b"")
         self.assertEqual(pulse.stat().st_mode & 0o777, 0o600)
         self.assertIn("input.keyboard.key", lua.read_text())
@@ -850,7 +854,8 @@ fi""",
                               (("motion", "reduced"), ("motion", "full"))]:
             self.assertEqual(d.cli(*pause).returncode, 0)
             self.assertNotIn("input.keyboard.key", lua.read_text())
-            self.assertIn("typing:   paused", d.cli("motion", "status").stdout)
+            reason = {"quiet": "quiet mode", "saver": "power saver", "motion": "reduced motion"}[pause[0]]
+            self.assertIn("typing:   paused (" + reason + ", soft)", d.cli("motion", "status").stdout)
             self.assertNotEqual(d.cli("motion", "typing").returncode, 0)
             self.assertEqual(d.cli(*resume).returncode, 0)
             self.assertIn("input.keyboard.key", lua.read_text())
@@ -867,6 +872,40 @@ fi""",
         self.assertNotIn("input.keyboard.key", lua.read_text())
         self.assertEqual(link.resolve(), personal)
         self.assertTrue(d.call_lines("qs kill -p "))
+
+
+    def test_27_focus_preserves_slow_playback_and_manual_changes(self):
+        self.install()
+        d = self.d
+        cur = d.home / ".local/state/omarchy/current"
+        link = cur / "background"
+        conf = d.home / ".config/afterburn/afterburn.conf"
+        saved = conf.read_bytes()
+        (d.bin / "ffmpeg").symlink_to(shutil.which("ffmpeg"))
+        self.assertEqual(d.cli("motion", "slow").returncode, 0)
+        slow = link.resolve()
+        self.assertEqual(d.cli("motion", "focus").returncode, 0)
+        self.assertIn("motion:   focus", d.cli("motion", "status").stdout)
+        self.assertEqual(link.resolve().name, "1-horizon.jpg")
+        self.assertIn("motion-reduced", (cur / "theme/hyprland.lua").read_text())
+        self.assertNotEqual(d.cli("motion", "normal").returncode, 0)
+        self.assertEqual(d.cli("motion", "focus").returncode, 0)
+        self.assertEqual(d.cli("motion", "resume").returncode, 0)
+        self.assertEqual(link.resolve(), slow)
+        self.assertEqual(conf.read_bytes(), saved)
+        d.cli("motion", "focus")
+        personal = d.home / "1-horizon.jpg"
+        personal.write_bytes(b"my art")
+        link.unlink()
+        link.symlink_to(personal)
+        d.cli("motion", "resume")
+        self.assertEqual(link.resolve(), personal)
+        self.assertFalse((d.state_dir / "focus").exists())
+        d.cli("motion", "reduced")
+        d.cli("motion", "focus")
+        d.cli("motion", "resume")
+        self.assertIn("motion:   reduced", d.cli("motion", "status").stdout)
+        self.assertEqual(link.resolve(), personal)
 
 
 def pty_run(d, argv, keys, extra_env=None, wrapper_setup=None):

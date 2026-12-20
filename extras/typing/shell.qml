@@ -9,6 +9,17 @@ ShellRoot {
     readonly property string pulseFile: Quickshell.env("XDG_RUNTIME_DIR") + "/afterburn-typing"
     readonly property string current: Quickshell.env("HOME") + "/.local/state/omarchy/current/"
     property string art: ""
+    property real strength: 1
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state")
+              + "/afterburn/typing-strength"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const setting = text().trim()
+            root.strength = setting === "soft" ? 0.55 : setting === "vivid" ? 1.6 : 1
+        }
+    }
     signal pulse()
 
     // Resolve only on wallpaper changes, never fork a command per key.
@@ -63,6 +74,7 @@ ShellRoot {
             Glow {
                 id: glow
                 anchors.fill: parent
+                strength: root.strength
                 source: root.art ? Qt.resolvedUrl(root.art + ".webp") : ""
                 Connections {
                     target: root

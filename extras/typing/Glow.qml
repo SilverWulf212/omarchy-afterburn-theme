@@ -3,6 +3,7 @@ import QtQuick
 Image {
     id: glow
     readonly property bool active: envelope.running
+    property real strength: 1
     opacity: 0
     fillMode: Image.PreserveAspectCrop
     onSourceChanged: { envelope.stop(); opacity = 0 }
@@ -12,7 +13,7 @@ Image {
     function pulse() {
         if (status !== Image.Ready) return
         envelope.stop()
-        attack.to = Math.min(0.86, opacity + 0.43)
+        attack.to = Math.min(1, 0.86 * strength, opacity + 0.43 * strength)
         envelope.start()
     }
 

@@ -13,7 +13,10 @@ Open **Afterburn Motion** in the app launcher or run `afterburn motion` with the
 | `afterburn motion full` | Restore enabled effects and resume a remembered loop. |
 | `afterburn motion typing` | Enable the typing glow for this session on a supported wallpaper. |
 | `afterburn motion typing-off` | Stop the glow and remove its keyboard callback. |
-| `afterburn motion status` | Show the policy, current file and playback mode. |
+| `afterburn motion soft`, `balanced`, `vivid` | Change glow strength without switching the effect on or restarting it. |
+| `afterburn motion focus` | Pause the active Afterburn loop, border spin, cursor effects, lock embers and typing glow. |
+| `afterburn motion resume` | Leave Focus. Restore the same loop and speed only if the original companion still is selected. |
+| `afterburn motion status` | Show the current file, playback mode, glow strength and pause reason. |
 
 `afterburn live on|off|next` remains available. Choosing live playback opts into automatic playback across Afterburn editions. The CLI records `on` or `slow` in `$XDG_STATE_HOME/afterburn/live-pref` (default root `~/.local/state`). A reduced-motion pause keeps this preference. Manually selected videos without the preference remain under Omarchy's control. Lock changes appear the next time the lock opens.
 
@@ -51,13 +54,19 @@ Nine distinct silent AV1 Main 10-bit clips, 1440×604, 24 fps, **212,048 bytes**
 
 The null output omits compositor, display and GPU costs. Actual OWE memory, power use and frame pacing need a live desktop. The [archived visual review](motion_review.json) compares 3.0 with 3.1 only. No new judge ratings were collected.
 
+## Focus and preview
+
+Focus adds a temporary override in `$XDG_STATE_HOME/afterburn/focus`. It survives a reload until Resume. It leaves the saved motion setting untouched. Changing the wallpaper while focused takes priority. Unpaired personal wallpapers are never replaced. The glow strength is saved in `typing-strength` beside this file. Changing it does not enable the keyboard callback.
+
+The offline player includes a use case and energy level for every edition. Choose **Still** for a stationary image with an optional manual pulse. **Reduce motion** pauses both effects. The player honors the system preference, pauses when hidden and resumes at your chosen speed when visible. Use Tab and Space to operate the buttons. The preview uses the real masks and a browser approximation of the Qt timing. It listens only for button activation.
+
 ## Typing glow
 
 This optional overlay works with each of the nine video loops and their matching stills. It leaves the wallpaper link, video speed and autoplay preference alone. A single press raises the glow in 85 ms. A second press builds on the current brightness. The effect fades to zero within 950 ms of the last accepted pulse. Each output uses a transparent, input-transparent bottom layer below application windows. When idle, the layer hides and the animation stops.
 
 When enabled, Afterburn includes `extras/typing/pulse.lua` in the generated theme. Hyprland supplies a key identifier, time and state. The callback ignores the identifier, skips releases and accepts at most one press every 120 ms. Opening and closing an existing empty mode-0600 file at `$XDG_RUNTIME_DIR/afterburn-typing` signals the renderer. No per-key command runs. Anyone with access to the same user session can observe activity timing. Turning the effect off removes the file and reloads the theme without the callback.
 
-Quickshell watches with `inotifywait`, resolving a new light mask only on startup and wallpaper changes. The nine WebP masks together take under 100 KB. Regenerate with `python3 tools/wallpapers/typing_masks.py`. For the offscreen animation tests, run `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml`. Before release, check click-through, full-screen suppression, monitor framing and power draw in a real Hyprland session.
+Quickshell watches with `inotifywait`, resolving a new light mask only on startup and wallpaper changes. The nine WebP masks together take 99,472 bytes. Lite uses the contrail on 1-horizon.jpg and live-heat-shield.mp4. The unrelated tiled still has no matching effect. Regenerate with `python3 tools/wallpapers/typing_masks.py`. For the offscreen animation tests, run `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml`. Before release, check click-through, full-screen suppression, monitor framing and power draw in a real Hyprland session.
 
 ## Rebuild and check
 
