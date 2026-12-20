@@ -810,6 +810,64 @@ class E2E(unittest.TestCase):
         self.assertEqual(d.call_lines("omarchy-theme-bg-set "), [])
         self.assertEqual(link.resolve(), personal)
 
+    def test_26_typing_glow_is_opt_in_and_respects_motion_and_power(self):
+        self.install()
+        d = self.d
+        cur = d.home / ".local/state/omarchy/current"
+        lua = cur / "theme/hyprland.lua"
+        link = cur / "background"
+        original = link.resolve()
+        pulse = d.root / "run/afterburn-typing"
+        pulse.parent.mkdir(exist_ok=True)
+        self.assertNotIn("input.keyboard.key", lua.read_text())
+        self.assertIn("requires qs", d.cli("motion", "typing").stderr)
+        self.assertFalse(pulse.exists())
+        # Run the generated theme in real Lua each time the compositor reloads.
+        (d.bin / "lua").symlink_to(shutil.which("lua") or shutil.which("lua5.4"))
+        for tool, body in {
+            "qs": 'echo "qs $*" >> "$SB/calls.log"; exit ${QS_RESULT:-0}',
+            "inotifywait": "exit 0",
+            "omarchy-menu-select": 'for item in "$@"; do [[ $item == "$PICK"* ]] && { echo "$item"; exit 0; }; done; exit 1',
+            "hyprctl": """if [[ $1 == reload ]]; then
+lua -e 'hl={config=function()end,animation=function()end,on=function(name,cb)
+    assert(name=="input.keyboard.key")
+    cb(nil, 200, 1)
+end}' "$HOME/.local/state/omarchy/current/theme/hyprland.lua"
+fi""",
+        }.items():
+            (d.bin / tool).write_text("#!/bin/bash\n" + body + "\n")
+            (d.bin / tool).chmod(0o755)
+        self.assertNotEqual(d.cli("motion", "typing", QS_RESULT="1").returncode, 0)
+        self.assertFalse(pulse.exists())
+        result = d.cli("motion", PICK="Enable typing")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(pulse.read_bytes(), b"")
+        self.assertEqual(pulse.stat().st_mode & 0o777, 0o600)
+        self.assertIn("input.keyboard.key", lua.read_text())
+        self.assertEqual(d.cli("--typing-art").stdout.strip(), "horizon")
+        for pause, resume in [(("quiet", "on"), ("quiet", "off")),
+                              (("saver", "on"), ("saver", "off")),
+                              (("motion", "reduced"), ("motion", "full"))]:
+            self.assertEqual(d.cli(*pause).returncode, 0)
+            self.assertNotIn("input.keyboard.key", lua.read_text())
+            self.assertIn("typing:   paused", d.cli("motion", "status").stdout)
+            self.assertNotEqual(d.cli("motion", "typing").returncode, 0)
+            self.assertEqual(d.cli(*resume).returncode, 0)
+            self.assertIn("input.keyboard.key", lua.read_text())
+        self.assertEqual(link.resolve(), original)
+        d.cli("motion", "normal")
+        self.assertEqual(d.cli("--typing-art").stdout.strip(), "horizon")
+        personal = d.home / "1-horizon.jpg"
+        personal.write_bytes(b"personal")
+        link.unlink()
+        link.symlink_to(personal)
+        self.assertFalse(d.cli("--typing-art").stdout)
+        self.assertEqual(d.cli("motion", PICK="Disable typing").returncode, 0)
+        self.assertFalse(pulse.exists())
+        self.assertNotIn("input.keyboard.key", lua.read_text())
+        self.assertEqual(link.resolve(), personal)
+        self.assertTrue(d.call_lines("qs kill -p "))
+
 
 def pty_run(d, argv, keys, extra_env=None, wrapper_setup=None):
     """Run an interactive shell in a pty, feed keys after the first prompt, return all output."""

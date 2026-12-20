@@ -15,7 +15,7 @@
 #   afterburn colors [--menu]         palette: swatches on a tty, Omarchy menu otherwise
 #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
 #   afterburn motion                  open the wallpaper and motion menu
-#   afterburn motion ACTION           slow|normal|still|toggle|next|reduced|full|status
+#   afterburn motion ACTION           slow|normal|still|toggle|next|reduced|full|typing|typing-off|status
 #   afterburn live on|off|next        play, return to the still, or step to the next loop
 #   afterburn editions [--json]       list Afterburn editions: accent, cursor effect, tagline, installed, active
 #   afterburn version                 print the Afterburn version (also --version, -V)
@@ -68,7 +68,7 @@ _afterburn() {
     quiet|saver) COMPREPLY=( $(compgen -W "on off" -- "$cur") ) ;;
     laptop)      COMPREPLY=( $(compgen -W "auto on off" -- "$cur") ) ;;
     live)        COMPREPLY=( $(compgen -W "on off next toggle slow normal" -- "$cur") ) ;;
-    motion)      COMPREPLY=( $(compgen -W "slow normal still toggle next reduced full status" -- "$cur") ) ;;
+    motion)      COMPREPLY=( $(compgen -W "slow normal still toggle next reduced full typing typing-off status" -- "$cur") ) ;;
     completion)  COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ) ;;
     colors)      COMPREPLY=( $(compgen -W "--menu" -- "$cur") ) ;;
     editions)    COMPREPLY=( $(compgen -W "--json" -- "$cur") ) ;;
@@ -120,7 +120,7 @@ _afterburn() {
         quiet|saver) _values 'mode' on off ;;
         laptop) _values 'laptop mode' auto on off ;;
         live) _values 'live wallpaper' on off next toggle slow normal ;;
-        motion) _values 'motion' slow normal still toggle next reduced full status ;;
+        motion) _values 'motion' slow normal still toggle next reduced full typing typing-off status ;;
         completion) _values 'shell' bash zsh ;;
         colors) _values 'option' --menu ;;
         editions) _values 'option' --json ;;
@@ -153,6 +153,7 @@ OMARCHY_CUR="$HOME/.local/state/omarchy/current"
 CUR_THEME="$OMARCHY_CUR/theme"
 CUR_BG_LINK="$OMARCHY_CUR/background"
 THEME_DIR="$HOME/.config/omarchy/themes/afterburn"
+PULSE=${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/afterburn-typing}
 GLOW_TEMPLATE="$THEME_DIR/extras/hyprland-glow.lua"
 LOCK_SH="$THEME_DIR/extras/lock/lock-embers.sh"
 GHOSTTY=${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config; [[ -e $GHOSTTY ]] || GHOSTTY+=.ghostty
@@ -305,6 +306,11 @@ motion_menu() {
   else
     rows+=("Slow playback  ·  ½×" "Normal playback  ·  1×" "Next wallpaper" "Reduced motion")
   fi
+  if [[ -f $PULSE ]]; then
+    rows+=("Disable typing glow")
+  elif ! ab_motion_reduced "$CONF"; then
+    rows+=("Enable typing glow  ·  this session")
+  fi
   choice=$(omarchy-menu-select "Afterburn · $(live_status)" "${rows[@]}")
   rc=$?
   (( rc == 1 )) && return 0
@@ -316,6 +322,8 @@ motion_menu() {
     "Next wallpaper") choice=next ;;
     "Reduced motion") choice=reduced ;;
     "Full motion") choice=full ;;
+    "Enable typing glow"*) choice=typing ;;
+    "Disable typing glow") choice=typing-off ;;
     *) return 0 ;;
   esac
   result=$("$AB_SELF" motion "$choice" 2>&1) && { printf '%s\n' "$result"; return 0; }
@@ -324,13 +332,14 @@ motion_menu() {
 }
 
 if [[ ${1:-} == motion ]]; then
-  (( $# <= 2 )) || die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|status]"
+  (( $# <= 2 )) || die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|typing|typing-off|status]"
   case ${2:-} in
     reduced|full) set -- set MOTION "$2" ;;
     still) set -- live off ;;
+    typing|typing-off) set -- typing "$2" ;;
     slow|normal|toggle|next) set -- live "$2" ;;
     status|""|--menu) ;; # dispatched below, read-only
-    *) die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|status]" ;;
+    *) die "usage: afterburn motion [slow|normal|still|toggle|next|reduced|full|typing|typing-off|status]" ;;
   esac
 fi
 
@@ -338,7 +347,7 @@ fi
 # start them together, and two at once could each save the other's state as yours. Taken before the theme name is
 # read, so a command that waited sees the theme as it is now. Reading commands never wait.
 case ${1:-status} in
-  apply|set|unset|level|quiet|saver|laptop|cursor-sync|live)
+  apply|set|unset|level|quiet|saver|laptop|cursor-sync|live|typing)
     if command -v flock >/dev/null; then
       mkdir -p "$STATE" && exec 8>"$STATE/afterburn.lck"
       flock -w "${AFTERBURN_LOCK_WAIT:-60}" 8 || die "another afterburn command is still running; nothing changed, try again"
@@ -795,6 +804,77 @@ live_current() {
   printf '%s/%s\n' "$dir" "${path##*/}"
 }
 
+# Resolve only known pairs inside the active theme (including the slow cache).
+typing_art() {
+  local dir cur
+  is_afterburn || return 1
+  dir=$(live_dir) && cur=$(live_current "$dir") || return 1
+  case "$THEME_NAME/${cur##*/}" in
+    afterburn/1-horizon.jpg|*/9-horizon-live.mp4) echo horizon ;;
+    */4-nozzle.jpg|*/7-nozzle-live.mp4) echo nozzle ;;
+    */6-ember.jpg|*/8-ember-live.mp4) echo ember ;;
+    afterburn-lite/8-heat-shield.jpg|afterburn-lite/live-heat-shield.mp4) echo lite ;;
+    afterburn-*/1-horizon.jpg)
+      case ${THEME_NAME#afterburn-} in
+        cyber|voltage|overdrive|redline|phantom|lite) echo "${THEME_NAME#afterburn-}" ;;
+        *) return 1 ;;
+      esac ;;
+    */live-resonance.mp4|*/voltage-resonance.jpg|*/voltage-resonance-live.mp4) echo voltage ;;
+    */live-phosphor-path.mp4|*/cyber-phosphor-path.jpg|*/cyber-phosphor-path-live.mp4) echo cyber ;;
+    */live-midnight-ribbon.mp4|*/overdrive-midnight-ribbon.jpg|*/overdrive-midnight-ribbon-live.mp4) echo overdrive ;;
+    */live-crimson-turbine.mp4|*/redline-crimson-turbine.jpg|*/redline-crimson-turbine-live.mp4) echo redline ;;
+    */live-spectral-veil.mp4|*/phantom-spectral-veil.jpg|*/phantom-spectral-veil-live.mp4) echo phantom ;;
+    *) return 1 ;;
+  esac
+}
+
+typing_status() {
+  if [[ ! -f $PULSE ]]; then echo "typing:   off"
+  elif effective_quiet || ab_motion_reduced "$CONF" || ! typing_art >/dev/null; then echo "typing:   paused"
+  else echo "typing:   on (this session)"; fi
+}
+
+cmd_typing() {
+  local shell="$THEME_DIR/extras/typing/shell.qml" dep i
+  [[ -n $PULSE && -d $XDG_RUNTIME_DIR && -O $XDG_RUNTIME_DIR ]] || die "typing glow needs a desktop session"
+  if [[ $1 == typing-off ]]; then
+    [[ -f $PULSE ]] || return 0
+    rm -f "$PULSE" "$PULSE.pending" || die "cannot disable typing glow"
+    qs kill -p "$shell" >/dev/null 2>&1 || true
+    if is_afterburn; then load_conf; apply_visuals; fi
+    typing_status
+    return
+  fi
+  typing_art >/dev/null || die "choose a paired Afterburn wallpaper first"
+  ! effective_quiet && ! ab_motion_reduced "$CONF" || die "typing glow needs full motion with quiet and saver off"
+  for dep in qs inotifywait hyprctl; do
+    command -v "$dep" >/dev/null || die "typing glow requires $dep"
+  done
+  if [[ -f $PULSE ]]; then typing_status; return; fi
+  (umask 077; set -C; : > "$PULSE") || die "cannot create typing signal"
+  if ! (umask 077; set -C; : > "$PULSE.pending"); then
+    rm -f "$PULSE"
+    die "cannot prepare typing glow"
+  fi
+  if ! qs -d -n -p "$shell" 8>&-; then
+    rm -f "$PULSE" "$PULSE.pending"
+    die "could not start typing glow"
+  fi
+  # A failed theme write must also tear down the detached renderer.
+  if ! (load_conf; apply_visuals); then
+    rm -f "$PULSE" "$PULSE.pending"
+    qs kill -p "$shell" >/dev/null 2>&1 || true
+    die "could not apply typing glow"
+  fi
+  # Lua acknowledges registration. Older compositors must not report success.
+  for ((i=0; i<40; i++)); do
+    if [[ ! -e $PULSE.pending ]]; then typing_status; return; fi
+    sleep .05
+  done
+  cmd_typing typing-off >/dev/null
+  die "Hyprland did not activate typing glow (needs input.keyboard.key)"
+}
+
 live_status() {
   local path mode=still
   path=$(readlink -f "$CUR_BG_LINK" 2>/dev/null) || path=
@@ -1087,9 +1167,13 @@ case $cmd in
   laptop) cmd_laptop "$@" ;;
   colors) cmd_colors "$@" ;;
   locate) cmd_locate "$@" ;;
+  --typing-art) typing_art ;;
+  typing) [[ ${1:-} == typing || ${1:-} == typing-off ]] || die "use afterburn motion typing or typing-off"
+          cmd_typing "$1" ;;
   motion) if [[ ${1:-} == status ]]; then
             if ab_motion_reduced "$CONF"; then echo "motion:   reduced"; else echo "motion:   full"; fi
             live_status
+            typing_status
           else motion_menu; fi ;;
   live)   cmd_live "$@" ;;
   editions) cmd_editions "$@" ;;

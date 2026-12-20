@@ -11,6 +11,8 @@ Open **Afterburn Motion** in the app launcher or run `afterburn motion` with the
 | `afterburn motion toggle` | Alternate between still and live. Returning from still starts at normal speed. |
 | `afterburn motion reduced` | Pause remembered video and disable border spin, cursor effects, prompt flashes and lock embers. |
 | `afterburn motion full` | Restore enabled effects and resume a remembered loop. |
+| `afterburn motion typing` | Enable the typing glow for this session on a supported wallpaper. |
+| `afterburn motion typing-off` | Stop the glow and remove its keyboard callback. |
 | `afterburn motion status` | Show the policy, current file and playback mode. |
 
 `afterburn live on|off|next` remains available. Choosing live playback opts into automatic playback across Afterburn editions. The CLI records `on` or `slow` in `$XDG_STATE_HOME/afterburn/live-pref` (default root `~/.local/state`). A reduced-motion pause keeps this preference. Manually selected videos without the preference remain under Omarchy's control. Lock changes appear the next time the lock opens.
@@ -48,6 +50,14 @@ Nine distinct silent AV1 Main 10-bit clips, 1440×604, 24 fps, **212,048 bytes**
 | Slow | 2.89% | 96.9 MiB |
 
 The null output omits compositor, display and GPU costs. Actual OWE memory, power use and frame pacing need a live desktop. The [archived visual review](motion_review.json) compares 3.0 with 3.1 only. No new judge ratings were collected.
+
+## Typing glow
+
+This optional overlay works with each of the nine video loops and their matching stills. It leaves the wallpaper link, video speed and autoplay preference alone. A single press raises the glow in 85 ms. A second press builds on the current brightness. The effect fades to zero within 950 ms of the last accepted pulse. Each output uses a transparent, input-transparent bottom layer below application windows. When idle, the layer hides and the animation stops.
+
+When enabled, Afterburn includes `extras/typing/pulse.lua` in the generated theme. Hyprland supplies a key identifier, time and state. The callback ignores the identifier, skips releases and accepts at most one press every 120 ms. Opening and closing an existing empty mode-0600 file at `$XDG_RUNTIME_DIR/afterburn-typing` signals the renderer. No per-key command runs. Anyone with access to the same user session can observe activity timing. Turning the effect off removes the file and reloads the theme without the callback.
+
+Quickshell watches with `inotifywait`, resolving a new light mask only on startup and wallpaper changes. The nine WebP masks together take under 100 KB. Regenerate with `python3 tools/wallpapers/typing_masks.py`. For the offscreen animation tests, run `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml`. Before release, check click-through, full-screen suppression, monitor framing and power draw in a real Hyprland session.
 
 ## Rebuild and check
 

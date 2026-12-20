@@ -21,6 +21,9 @@ D="$HOME/.config/omarchy/hooks/theme-set.d"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/afterburn"
 CONF_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 BIN="$HOME/.local/bin"
+if [[ -n ${XDG_RUNTIME_DIR:-} && -f $XDG_RUNTIME_DIR/afterburn-typing ]]; then
+  "$HERE/bin/afterburn" motion typing-off || exit 1
+fi
 KEEP=(preview-backups ghostty-savepoints 'cursor-fx-removed-*')   # state files that stay: the manual undo in the README needs preview-backups; a failed restore adds its own
 RC=0
 # shellcheck disable=SC1091

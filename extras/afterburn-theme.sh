@@ -342,6 +342,9 @@ hl.config({
 })
 EOF
   [[ -z $spin ]] || printf '%s\n' "$spin"
+  if (( ! quiet )) && [[ -z $motion_note && -n ${XDG_RUNTIME_DIR:-} && -f $XDG_RUNTIME_DIR/afterburn-typing ]]; then
+    cat "${template%/*}/typing/pulse.lua" || return 1
+  fi
   [[ -z $motion_note ]] || printf '%s\n' "$motion_note"
 }
 

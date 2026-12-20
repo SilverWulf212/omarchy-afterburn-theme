@@ -285,6 +285,10 @@ Eleven still wallpapers at 3440×1440, plus eight live loops, all directly in `b
 
 **Playback cost** depends on the renderer. The nine unique loops total 212,048 bytes. `afterburn motion slow` uses FFmpeg once per loop to double its duration with no re-encoding. `afterburn motion normal` plays the original. `afterburn motion still` stops live playback and clears autoplay. See the [measurements](docs/wallpapers/MOTION.md) for CPU, memory and test limits.
 
+**Typing glow (experimental, off by default).** Pick a paired Afterburn still or video, then choose **Enable typing glow** in Afterburn Motion. Try it over a still for the lowest playback cost. Use `afterburn motion typing`, `afterburn motion status` and `afterburn motion typing-off` from a terminal. Quiet, saver and reduced motion pause it. Personal wallpapers stay unchanged.
+
+The glow reacts to keyboard activity across apps, including shortcuts and modifier keys. It ignores key identities and writes no text or key history. Activity timing is visible in the glow and to processes watching the empty session file. Requires Hyprland’s Lua keyboard event, Quickshell (`qs`) and `inotifywait` from inotify-tools. See [how the effect works](docs/wallpapers/MOTION.md#typing-glow).
+
 **Heat variants:** 12 in total, six cool and six hot, in `extras/heat-wallpapers/cool/` and `extras/heat-wallpapers/hot/`. Each has the same file name as its still. With `HEAT_WALLPAPERS=yes`, `afterburn level cool` or `hot` swaps a still wallpaper for its variant, and `afterburn level normal` swaps it back. Each colour edition has its own 12 in `.editions/<name>/heat-wallpapers/`, made from these by `tools/make-editions.sh`.
 
 `4`–`6` are AI-generated images (made with OpenAI's image model through Codex, then upscaled). `1`–`3` are generated in code. To re-render them, or change the text on `prompt`:
